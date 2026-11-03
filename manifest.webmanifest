@@ -1,0 +1,24 @@
+{
+  "name": "Letra Bonita",
+  "short_name": "Letra Bonita",
+  "description": "Cuadernos donde escribes a mano con el Apple Pencil y tu letra se convierte en caligrafía.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E4E8EE",
+  "theme_color": "#E4E8EE",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
