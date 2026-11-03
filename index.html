@@ -43,6 +43,8 @@ img { max-width: 100%; }
   --rule: #BCD0E8;
   --margin: #E8A3A3;
   --dot: #9DB4D3;
+  --warn-bg: #FBEFCF;
+  --warn-line: #C79A2E;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -62,6 +64,8 @@ img { max-width: 100%; }
     --toast-bg: #E8EAF0;
     --toast-fg: #0E1117;
     --toast-link: #1F4FD1;
+    --warn-bg: #3A2F14;
+    --warn-line: #B8892B;
     color-scheme: dark;
   }
 }
@@ -82,6 +86,8 @@ img { max-width: 100%; }
     --toast-bg: #E8EAF0;
     --toast-fg: #0E1117;
     --toast-link: #1F4FD1;
+    --warn-bg: #3A2F14;
+    --warn-line: #B8892B;
   color-scheme: dark;
 }
 
@@ -128,7 +134,7 @@ body::before {
 .btn.solid-danger { background: var(--danger); border-color: var(--danger); color: var(--danger-fg); }
 .btn.danger-text { color: var(--danger); }
 .btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
-:is(.btn, .chip, .swatch, .mi, .more, .cover, .newcard, .sbtn, .toast-btn, .nbtitle, input, textarea, .h):focus-visible {
+:is(.btn, .chip, .swatch, .mi, .more, .cover, .folder, .newcard, .sbtn, .toast-btn, .nbtitle, input, textarea, .h):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -199,15 +205,37 @@ input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--
 /* Home: shelf of covers */
 .lib { max-width: 1000px; margin: 0 auto; }
 .libhead { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; padding-block: 22px 10px; }
-.libtitle { min-width: 0; }
+.libtitle { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.libtitle .brand { max-width: 100%; overflow-wrap: anywhere; }
+.btn.up { min-height: 38px; padding: 0 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.libactions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .sub { margin: 4px 0 0; color: var(--muted); }
-.shelf {
+.shelf { padding-block: 8px 40px; }
+.grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 28px 22px;
-  padding-block: 18px 40px;
+  padding-block: 10px;
 }
-.nbcard { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sectl { margin: 22px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sectl:first-child { margin-top: 10px; }
+.empty { margin: 8px 0 0; max-width: 52ch; color: var(--muted); }
+.notices { display: grid; gap: 8px; padding-top: 14px; }
+.notices:empty { display: none; }
+.noticebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--hint-bg);
+}
+.noticebar.warn { background: var(--warn-bg); border-color: var(--warn-line); }
+.noticebar p { margin: 0; flex: 1 1 320px; min-width: 0; max-width: 66ch; }
+.nbcard, .fcard { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .covwrap { position: relative; }
 .cover {
   --fk: 1;
@@ -285,6 +313,77 @@ div.cover { cursor: default; }
 .meta { display: grid; gap: 2px; min-width: 0; }
 .meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta span { font-size: 13px; color: var(--muted); }
+/* Folder tile: back panel with a tab, up to three covers peeking out, and a front panel */
+.folder {
+  --tc: #fff;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tc);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  container-type: inline-size;
+}
+.folder::before {
+  content: "";
+  position: absolute;
+  inset: 21% 0 0 0;
+  border-radius: 4px 12px 12px 12px;
+  background: linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)), var(--c);
+  box-shadow: 0 1px 2px var(--shadow), 0 10px 24px var(--shadow);
+}
+.ftab {
+  position: absolute;
+  left: 0;
+  top: 15%;
+  width: 44%;
+  height: 8%;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.16)), var(--c);
+}
+.fthumbs { position: absolute; left: 9%; right: 9%; top: 11%; height: 52%; }
+.mini {
+  position: absolute;
+  bottom: 0;
+  width: 44%;
+  aspect-ratio: 3 / 4;
+  border-radius: 2px 4px 4px 2px;
+  border-left: 3px solid rgba(0, 0, 0, 0.25);
+  background: var(--c);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+.mini.m0 { left: 3%; transform: rotate(-7deg); }
+.mini.m1 { left: 28%; transform: rotate(1deg); }
+.mini.m2 { right: 3%; transform: rotate(8deg); }
+.fbody {
+  position: absolute;
+  inset: 39% 0 0 0;
+  display: grid;
+  place-items: center;
+  padding: 6% 8%;
+  border-radius: 6px 6px 12px 12px;
+  background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16)), var(--c);
+  box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.2);
+}
+.fname {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--tc);
+  font-size: 15px;
+  font-size: 11cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 .newcard {
   appearance: none;
   -webkit-appearance: none;
@@ -316,6 +415,7 @@ div.cover { cursor: default; }
   padding-block: 8px;
   background: var(--desk);
 }
+#btnBack { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
 .nbtitle {
   flex: 1 1 140px;
   min-width: 0;
@@ -559,6 +659,19 @@ div.cover { cursor: default; }
 .mtext { margin: 0; color: var(--fg); max-width: 56ch; }
 .mtext.small { font-size: 13px; color: var(--muted); }
 .mtext.small:empty { display: none; }
+.msgs { display: grid; gap: 8px; }
+.mlist { display: grid; gap: 8px; max-width: 56ch; margin: 0; padding-left: 1.3em; }
+.mlist.steps { gap: 12px; }
+.ico { display: inline-flex; vertical-align: -4px; color: var(--accent); }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.mactions.stack { flex-direction: column; align-items: stretch; }
+.mactions.stack .btn { white-space: normal; padding-block: 8px; }
+.mi.pick { gap: 12px; }
+.mi.cur { font-weight: 700; }
+.sw { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid transparent; border-radius: 7px; }
+.sw.plus { border-color: var(--line); color: var(--muted); font-weight: 700; }
+.tick { color: var(--accent); font-weight: 700; }
 .mtext.busy { font-weight: 600; }
 .mactions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
 .grow { flex: 1; }
@@ -568,6 +681,9 @@ div.cover { cursor: default; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .row-actions[hidden], .row-actions .btn[hidden] { display: none; }
 @media (max-width: 520px) {
+  .libactions { width: 100%; flex-wrap: nowrap; justify-content: stretch; }
+  .libactions .btn { padding: 0 12px; }
+  .libactions .solid { flex: 1; }
   .editgrid { grid-template-columns: minmax(0, 1fr); }
   .preview { position: static; width: 140px; }
 }
@@ -612,12 +728,18 @@ div.cover { cursor: default; }
 <body>
 <div id="viewLib" class="view">
   <div class="lib">
+    <div class="notices" id="notices"></div>
     <header class="libhead">
       <div class="libtitle">
-        <h1 class="brand">Letra Bonita</h1>
+        <button type="button" class="btn up" id="btnUp" hidden aria-label="Volver a mis cuadernos">‹ Cuadernos</button>
+        <h1 class="brand" id="libTitle">Letra Bonita</h1>
         <p class="sub" id="libCount"></p>
       </div>
-      <button type="button" class="btn solid" id="btnNew">Nuevo cuaderno</button>
+      <div class="libactions">
+        <button type="button" class="btn" id="btnNewFolder">Nueva carpeta</button>
+        <button type="button" class="btn solid" id="btnNew">Nuevo cuaderno</button>
+        <button type="button" class="btn" id="btnLibMore" aria-haspopup="menu" aria-label="Más opciones: importar y exportar">⋯</button>
+      </div>
     </header>
     <div class="shelf" id="shelf"></div>
   </div>
@@ -735,6 +857,8 @@ var PAD_X = 4, PAD_Y = 2; /* relleno de las cajas de texto, en pt */
 
 var S = {
   nbs: [],          /* cuadernos de la biblioteca */
+  folders: [],      /* carpetas */
+  folder: null,     /* carpeta que se está viendo en la biblioteca (null = raíz) */
   nb: null,         /* cuaderno abierto */
   ctrls: [],        /* controladores de página del cuaderno abierto */
   sel: null,        /* {kind, id} */
@@ -808,15 +932,16 @@ function saveDefaults() { lsx.set('lb2.def', JSON.stringify(S.def)); }
 /* ===== Base de datos: IndexedDB con copia en memoria si no está disponible ===== */
 var DB = (function () {
   var db = null, ok = false;
-  var memo = { nb: new Map(), blob: new Map() };
+  var memo = { nb: new Map(), blob: new Map(), folder: new Map() };
   function open() {
     return new Promise(function (resolve) {
       try {
-        var r = indexedDB.open('letra-bonita', 1);
+        var r = indexedDB.open('letra-bonita', 2);
         r.onupgradeneeded = function () {
           var d = r.result;
           if (!d.objectStoreNames.contains('nb')) d.createObjectStore('nb', { keyPath: 'id' });
           if (!d.objectStoreNames.contains('blob')) d.createObjectStore('blob', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('folder')) d.createObjectStore('folder', { keyPath: 'id' });
         };
         r.onsuccess = function () { db = r.result; ok = true; resolve(true); };
         r.onerror = function () { resolve(false); };
@@ -1038,13 +1163,25 @@ function newNotebook(d) {
   return {
     id: uid(), name: d.name, paper: d.paper,
     cover: { color: d.color, pattern: d.pattern, font: d.font, img: d.img || null },
+    folder: d.folder || null,
     pages: [newPage(d.paper)], created: now, updated: now
   };
 }
 
 async function loadLibrary() {
-  S.nbs = (await DB.all('nb')).sort(function (a, b) { return b.updated - a.updated; });
+  var res = await Promise.all([DB.all('nb'), DB.all('folder')]);
+  S.nbs = res[0].sort(function (a, b) { return b.updated - a.updated; });
+  S.folders = res[1].sort(function (a, b) { return (a.name || '').localeCompare(b.name || '', 'es'); });
+  S.nbs.forEach(function (nb) { if (nb.folder && !folderById(nb.folder)) nb.folder = null; });
 }
+function folderById(id) {
+  if (!id) return null;
+  for (var i = 0; i < S.folders.length; i++) if (S.folders[i].id === id) return S.folders[i];
+  return null;
+}
+function nbsIn(fid) { return S.nbs.filter(function (nb) { return (nb.folder || null) === (fid || null); }); }
+function backHash(nb) { return nb && nb.folder && folderById(nb.folder) ? '#f-' + nb.folder : '#lib'; }
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
 async function seedIfFirstRun() {
   if (lsx.get('lb2.seeded')) return;
@@ -1063,28 +1200,68 @@ async function seedIfFirstRun() {
 }
 
 function renderLibrary() {
+  var cur = S.folder ? folderById(S.folder) : null;
   var shelf = $('#shelf');
   shelf.replaceChildren();
-  shelf.append(h('button', { type: 'button', class: 'newcard', onclick: function () { editNotebookModal(null); } },
-    h('span', { class: 'plus', 'aria-hidden': 'true', text: '+' }), h('span', { text: 'Nuevo cuaderno' })));
-  S.nbs.forEach(function (nb) { shelf.append(nbCard(nb)); });
-  var n = S.nbs.length;
-  $('#libCount').textContent = n === 0 ? 'Aún no tienes cuadernos' : n + (n === 1 ? ' cuaderno' : ' cuadernos');
+  $('#libTitle').textContent = cur ? cur.name : 'Letra Bonita';
+  $('#btnUp').hidden = !cur;
+  $('#btnNewFolder').hidden = !!cur;
+  var here = nbsIn(cur ? cur.id : null);
+  var newCard = h('button', { type: 'button', class: 'newcard', onclick: function () { editNotebookModal(null); } },
+    h('span', { class: 'plus', 'aria-hidden': 'true', text: '+' }), h('span', { text: 'Nuevo cuaderno' }));
+  if (!cur && S.folders.length) {
+    shelf.append(
+      h('h2', { class: 'sectl', text: 'Carpetas' }),
+      h('div', { class: 'grid' }, S.folders.map(folderCard)),
+      h('h2', { class: 'sectl', text: 'Cuadernos' }));
+  }
+  shelf.append(h('div', { class: 'grid' }, newCard, here.map(nbCard)));
+  if (cur && !here.length) {
+    shelf.append(h('p', { class: 'empty', text: 'Esta carpeta está vacía. Crea un cuaderno aquí o mueve uno existente desde su menú ⋯ › Mover a carpeta.' }));
+  }
+  var total = S.nbs.length;
+  if (cur) $('#libCount').textContent = here.length ? plural(here.length, 'cuaderno', 'cuadernos') : 'Sin cuadernos';
+  else {
+    var t = total === 0 ? 'Aún no tienes cuadernos' : plural(total, 'cuaderno', 'cuadernos');
+    if (S.folders.length) t += ' · ' + plural(S.folders.length, 'carpeta', 'carpetas');
+    $('#libCount').textContent = t;
+  }
+  if (typeof renderNotices === 'function') renderNotices();
+}
+
+function moreButton(label, build) {
+  var more = h('button', { type: 'button', class: 'more', 'aria-label': 'Opciones de ' + label, 'aria-haspopup': 'menu', text: '⋯' });
+  more.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (popToggle(more)) return;
+    openPop(more, build());
+  });
+  return more;
 }
 
 function nbCard(nb) {
   var cover = makeCover(nb, 'button');
   cover.addEventListener('click', function () { location.hash = '#nb-' + nb.id; });
-  var more = h('button', { type: 'button', class: 'more', 'aria-label': 'Opciones de ' + nb.name, 'aria-haspopup': 'menu', text: '⋯' });
-  more.addEventListener('click', function (e) {
-    e.stopPropagation();
-    if (popToggle(more)) return;
-    openPop(more, notebookMenu(nb));
-  });
-  var pages = nb.pages.length + (nb.pages.length === 1 ? ' página' : ' páginas');
+  var more = moreButton(nb.name, function () { return notebookMenu(nb); });
   return h('article', { class: 'nbcard' },
     h('div', { class: 'covwrap' }, cover, more),
-    h('div', { class: 'meta' }, h('strong', { text: nb.name || 'Sin título' }), h('span', { text: pages + ' · ' + ago(nb.updated) })));
+    h('div', { class: 'meta' }, h('strong', { text: nb.name || 'Sin título' }), h('span', { text: plural(nb.pages.length, 'página', 'páginas') + ' · ' + ago(nb.updated) })));
+}
+
+function folderCard(f) {
+  var kids = nbsIn(f.id);
+  var thumbs = h('span', { class: 'fthumbs', 'aria-hidden': 'true' });
+  kids.slice(0, 3).forEach(function (nb, i) { thumbs.append(h('span', { class: 'mini m' + i, style: { '--c': nb.cover.color } })); });
+  var open = h('button', {
+    type: 'button', class: 'folder', 'data-folder': f.id,
+    style: { '--c': f.color, '--tc': coverTextColor(f.color) },
+    'aria-label': 'Abrir la carpeta ' + f.name,
+    onclick: function () { location.hash = '#f-' + f.id; }
+  }, h('span', { class: 'ftab' }), thumbs, h('span', { class: 'fbody' }, h('span', { class: 'fname', text: f.name })));
+  var more = moreButton(f.name, function () { return folderMenu(f); });
+  return h('article', { class: 'fcard' },
+    h('div', { class: 'covwrap' }, open, more),
+    h('div', { class: 'meta' }, h('strong', { text: f.name }), h('span', { text: plural(kids.length, 'cuaderno', 'cuadernos') })));
 }
 
 function mi(label, fn, cls) {
@@ -1094,9 +1271,138 @@ function notebookMenu(nb) {
   return h('div', { class: 'menu', role: 'menu' },
     mi('Abrir', function () { location.hash = '#nb-' + nb.id; }),
     mi('Editar nombre y portada', function () { editNotebookModal(nb); }),
+    mi('Mover a carpeta…', function () { moveNotebookModal(nb); }),
     mi('Exportar a PDF', function () { exportFlow(nb.id); }),
+    mi('Exportar cuaderno (.letrabonita)', function () { exportNotebookFile(nb.id); }),
     mi('Duplicar', function () { duplicateNotebook(nb); }),
     mi('Eliminar…', function () { confirmDelete(nb); }, 'danger'));
+}
+function folderMenu(f) {
+  return h('div', { class: 'menu', role: 'menu' },
+    mi('Abrir', function () { location.hash = '#f-' + f.id; }),
+    mi('Renombrar y color…', function () { folderModal(f); }),
+    mi('Exportar carpeta (.letrabonita)', function () { exportFolderFile(f.id); }),
+    mi('Eliminar carpeta…', function () { deleteFolderModal(f); }, 'danger'));
+}
+function libraryMenu() {
+  var cur = S.folder ? folderById(S.folder) : null;
+  var items = [];
+  items.push(mi('Importar cuaderno o copia…', function () { importFlow(); }));
+  items.push(mi('Exportar todo en un .zip…', function () { exportAllFlow(); }));
+  if (cur) {
+    items.push(
+      mi('Exportar esta carpeta…', function () { exportFolderFile(cur.id); }),
+      mi('Renombrar y color…', function () { folderModal(cur); }),
+      mi('Eliminar carpeta…', function () { deleteFolderModal(cur); }, 'danger'));
+  }
+  if (!ENV.standalone && !ENV.iframe) items.push(mi('Añadir a pantalla de inicio…', function () { installFlow(); }));
+  return h('div', { class: 'menu', role: 'menu' }, items);
+}
+
+/* ---------- Carpetas ---------- */
+function colorPicker(current, onPick) {
+  var colors = radioGroup('inks', COVER_COLORS.map(function (c) { return [c, 'Color ' + c]; }), current, onPick,
+    function (it) { return h('span', { class: 'dot', style: { background: it[0] } }); });
+  colors.querySelectorAll('[role="radio"]').forEach(function (b) { b.classList.add('swatch'); b.style.setProperty('--c', b.getAttribute('data-id')); });
+  return colors;
+}
+
+function folderModal(f, after) {
+  var isNew = !f;
+  var d = f ? { name: f.name, color: f.color } : { name: 'Carpeta ' + (S.folders.length + 1), color: COVER_COLORS[S.folders.length % COVER_COLORS.length] };
+  openModal(function (box, close) {
+    var input = h('input', { type: 'text', id: 'fdName', class: 'input', maxlength: '60', value: d.name, autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', 'aria-label': 'Nombre de la carpeta' });
+    var colors = colorPicker(d.color, function (c) { d.color = c; });
+    async function save() {
+      var now = Date.now(), name = (input.value || '').trim() || 'Sin título';
+      var rec = isNew ? { id: uid(), name: name, color: d.color, created: now, updated: now }
+        : { id: f.id, name: name, color: d.color, created: f.created || now, updated: now };
+      close();
+      await DB.put('folder', rec);
+      await loadLibrary();
+      renderLibrary();
+      if (after) await after(rec);
+    }
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    box.append(
+      h('h2', { class: 'mtitle', text: isNew ? 'Nueva carpeta' : 'Nombre y color de la carpeta' }),
+      h('div', { class: 'editfields' },
+        h('div', { class: 'field' }, h('label', { class: 'label', for: 'fdName', text: 'Nombre' }), input),
+        h('div', { class: 'field' }, h('span', { class: 'label', text: 'Color' }), colors)),
+      h('div', { class: 'mactions' },
+        !isNew ? h('button', { type: 'button', class: 'btn danger-text', onclick: function () { close(); deleteFolderModal(f); } }, 'Eliminar carpeta…') : null,
+        h('span', { class: 'grow' }),
+        h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar'),
+        h('button', { type: 'button', class: 'btn solid', id: 'fdSave', onclick: save }, isNew ? 'Crear carpeta' : 'Guardar')));
+    if (isNew) setTimeout(function () { try { input.focus(); input.select(); } catch (e) {} }, 30);
+  });
+}
+
+function deleteFolderModal(f) {
+  var kids = nbsIn(f.id);
+  openModal(function (box, close) {
+    var actions = h('div', { class: 'mactions stack' });
+    if (kids.length) {
+      actions.append(
+        h('button', { type: 'button', class: 'btn', id: 'fdKeep', onclick: async function () {
+          close();
+          for (var i = 0; i < kids.length; i++) { var rec = await DB.get('nb', kids[i].id); if (rec) { rec.folder = null; await DB.put('nb', rec); } }
+          await removeFolder(f);
+          toast('Carpeta eliminada. Sus cuadernos están ahora en la biblioteca.');
+        } }, 'Eliminar solo la carpeta'),
+        h('button', { type: 'button', class: 'btn solid-danger', id: 'fdAll', onclick: async function () {
+          close();
+          for (var i = 0; i < kids.length; i++) await purgeNotebook(kids[i]);
+          await removeFolder(f);
+          toast('Carpeta y cuadernos eliminados');
+        } }, kids.length === 1 ? 'Eliminar la carpeta y su cuaderno' : 'Eliminar la carpeta y sus ' + kids.length + ' cuadernos'));
+    } else {
+      actions.append(h('button', { type: 'button', class: 'btn solid-danger', id: 'fdAll', onclick: async function () { close(); await removeFolder(f); toast('Carpeta eliminada'); } }, 'Eliminar carpeta'));
+    }
+    actions.append(h('button', { type: 'button', class: 'btn', id: 'fdCancel', onclick: close }, 'Cancelar'));
+    box.append(
+      h('h2', { class: 'mtitle', text: '¿Eliminar la carpeta «' + f.name + '»?' }),
+      h('p', { class: 'mtext', text: kids.length
+        ? 'Contiene ' + plural(kids.length, 'cuaderno', 'cuadernos') + '. Puedes ' + (kids.length === 1 ? 'conservarlo (pasa a la biblioteca) o eliminarlo' : 'conservarlos (pasan a la biblioteca) o eliminarlos') + ' con la carpeta. Eliminar cuadernos no se puede deshacer.'
+        : 'La carpeta está vacía.' }),
+      actions);
+  });
+}
+async function removeFolder(f) {
+  await DB.del('folder', f.id);
+  if (S.folder === f.id) { S.folder = null; location.hash = '#lib'; return; }
+  await loadLibrary();
+  renderLibrary();
+}
+
+function moveNotebookModal(nb) {
+  openModal(function (box, close) {
+    function row(label, fid, color) {
+      var isCur = (nb.folder || null) === fid;
+      return h('button', { type: 'button', class: 'mi pick' + (isCur ? ' cur' : ''), 'data-to': fid || '', onclick: async function () { close(); if (!isCur) await moveNotebook(nb, fid); } },
+        h('span', { class: 'sw', style: { background: color || 'transparent', borderColor: color ? 'transparent' : 'var(--line)' } }),
+        h('span', { class: 'grow', text: label }),
+        isCur ? h('span', { class: 'tick', text: '✓', 'aria-label': 'Carpeta actual' }) : null);
+    }
+    box.append(
+      h('h2', { class: 'mtitle', text: 'Mover «' + (nb.name || 'Sin título') + '»' }),
+      h('div', { class: 'menu' },
+        row('Biblioteca (sin carpeta)', null, null),
+        S.folders.map(function (f) { return row(f.name, f.id, f.color); }),
+        h('button', { type: 'button', class: 'mi pick', id: 'mvNew', onclick: function () { close(); folderModal(null, function (nf) { return moveNotebook(nb, nf.id); }); } },
+          h('span', { class: 'sw plus', text: '+' }), h('span', { class: 'grow', text: 'Nueva carpeta…' }))),
+      h('div', { class: 'mactions' }, h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar')));
+  });
+}
+async function moveNotebook(nb, fid) {
+  var rec = await DB.get('nb', nb.id);
+  if (!rec) return;
+  rec.folder = fid || null;
+  await DB.put('nb', rec);
+  await loadLibrary();
+  renderLibrary();
+  var f = fid ? folderById(fid) : null;
+  toast(f ? 'Movido a «' + f.name + '»' : 'Movido a la biblioteca');
 }
 
 function confirmDelete(nb) {
@@ -1109,13 +1415,17 @@ function confirmDelete(nb) {
         h('button', { type: 'button', class: 'btn solid-danger', onclick: async function () { close(); await deleteNotebook(nb); } }, 'Eliminar para siempre')));
   });
 }
-async function deleteNotebook(nb) {
-  var wasOpen = S.nb && S.nb.id === nb.id;
-  if (wasOpen) { clearTimeout(saveTimer); dirty = false; S.nb = null; }
+async function purgeNotebook(nb) {
   var ids = blobIdsOf(nb);
   for (var i = 0; i < ids.length; i++) { await DB.del('blob', ids[i]); urlCache.delete(ids[i]); pdfDocCache.delete(ids[i]); }
   await DB.del('nb', nb.id);
-  if (wasOpen) location.hash = '#lib';
+}
+async function deleteNotebook(nb) {
+  var wasOpen = S.nb && S.nb.id === nb.id;
+  var back = backHash(nb);
+  if (wasOpen) { clearTimeout(saveTimer); dirty = false; S.nb = null; }
+  await purgeNotebook(nb);
+  if (wasOpen) location.hash = back;
   else { await loadLibrary(); renderLibrary(); }
   toast('Cuaderno eliminado');
 }
@@ -1153,9 +1463,10 @@ async function duplicateNotebook(nb) {
 function editNotebookModal(nb) {
   var isNew = !nb;
   var d = nb ? clone(nb) : {
-    name: 'Cuaderno ' + (S.nbs.length + 1), paper: 'rayado',
+    name: 'Cuaderno ' + (S.nbs.length + 1), paper: 'rayado', folder: S.folder && folderById(S.folder) ? S.folder : null,
     cover: { color: COVER_COLORS[S.nbs.length % COVER_COLORS.length], pattern: 'etiqueta', font: 'great-vibes', img: null }
   };
+  if (!folderById(d.folder)) d.folder = null;
   var added = [];
   openModal(function (box, close) {
     var previewWrap = h('div', { class: 'preview' });
@@ -1166,9 +1477,16 @@ function editNotebookModal(nb) {
       imgBtns.hidden = !d.cover.img;
     }
     nameInput.addEventListener('input', refresh);
-    var colors = radioGroup('inks', COVER_COLORS.map(function (c) { return [c, 'Color ' + c]; }), d.cover.color, function (c) { d.cover.color = c; refresh(); },
-      function (it) { return h('span', { class: 'dot', style: { background: it[0] } }); });
-    colors.querySelectorAll('.swatch,[role="radio"]').forEach(function (b) { b.classList.add('swatch'); b.style.setProperty('--c', b.getAttribute('data-id')); });
+    var colors = colorPicker(d.cover.color, function (c) { d.cover.color = c; refresh(); });
+    var folderField = null;
+    if (S.folders.length) {
+      var sel = h('select', { class: 'input', id: 'nbFolder', 'aria-label': 'Carpeta' },
+        h('option', { value: '', text: 'Sin carpeta' }),
+        S.folders.map(function (f) { return h('option', { value: f.id, text: f.name }); }));
+      sel.value = d.folder || '';
+      sel.addEventListener('change', function () { d.folder = sel.value || null; });
+      folderField = h('div', { class: 'field' }, h('label', { class: 'label', for: 'nbFolder', text: 'Carpeta' }), sel);
+    }
     var patterns = radioGroup('seg', COVER_PATTERNS, d.cover.pattern, function (v) { d.cover.pattern = v; refresh(); });
     patterns.querySelectorAll('[role="radio"]').forEach(function (b) { b.classList.add('btn'); });
     var fonts = radioGroup('fontpick', FONTS.map(function (f) { return [f.id, f.family]; }), d.cover.font, function (v) { d.cover.font = v; refresh(); },
@@ -1198,16 +1516,16 @@ function editNotebookModal(nb) {
       d.name = (nameInput.value || '').trim() || 'Sin título';
       close();
       if (isNew) {
-        var created = newNotebook({ name: d.name, paper: d.paper, color: d.cover.color, pattern: d.cover.pattern, font: d.cover.font, img: d.cover.img });
+        var created = newNotebook({ name: d.name, paper: d.paper, color: d.cover.color, pattern: d.cover.pattern, font: d.cover.font, img: d.cover.img, folder: d.folder });
         await DB.put('nb', created);
         await loadLibrary();
         location.hash = '#nb-' + created.id;
       } else {
         var old = nb.cover.img;
-        nb.name = d.name; nb.paper = d.paper; nb.cover = d.cover; nb.updated = Date.now();
+        nb.name = d.name; nb.paper = d.paper; nb.cover = d.cover; nb.folder = d.folder || null; nb.updated = Date.now();
         if (old && old !== nb.cover.img) { await DB.del('blob', old); urlCache.delete(old); }
         await DB.put('nb', nb);
-        if (S.nb && S.nb.id === nb.id) { S.nb.name = nb.name; S.nb.paper = nb.paper; S.nb.cover = nb.cover; $('#nbTitle').textContent = nb.name; }
+        if (S.nb && S.nb.id === nb.id) { S.nb.name = nb.name; S.nb.paper = nb.paper; S.nb.cover = nb.cover; S.nb.folder = nb.folder; $('#nbTitle').textContent = nb.name; updateBackLabel(); }
         await loadLibrary();
         renderLibrary();
       }
@@ -1218,6 +1536,7 @@ function editNotebookModal(nb) {
         previewWrap,
         h('div', { class: 'editfields' },
           h('div', { class: 'field' }, h('label', { class: 'label', for: 'nbName', text: 'Nombre' }), nameInput),
+          folderField,
           h('div', { class: 'field' }, h('span', { class: 'label', text: 'Color de la portada' }), colors),
           h('div', { class: 'field' }, h('span', { class: 'label', text: 'Diseño' }), patterns),
           h('div', { class: 'field' }, h('span', { class: 'label', text: 'Letra del título' }), fonts),
@@ -1289,6 +1608,7 @@ function showNotebook(nb) {
   $('#viewLib').hidden = true;
   $('#viewNb').hidden = false;
   $('#nbTitle').textContent = nb.name || 'Sin título';
+  updateBackLabel();
   pagesEl.replaceChildren();
   if (io) io.disconnect();
   io = new IntersectionObserver(function (entries) {
@@ -1304,6 +1624,12 @@ function showNotebook(nb) {
   $('#nbHint').hidden = lsx.get('lb2.hint') === '1';
   updatePageIndicator();
   window.scrollTo(0, 0);
+}
+function updateBackLabel() {
+  var f = S.nb && S.nb.folder ? folderById(S.nb.folder) : null;
+  var b = $('#btnBack');
+  b.textContent = '‹ ' + (f ? f.name : 'Cuadernos');
+  b.setAttribute('aria-label', f ? 'Volver a la carpeta ' + f.name : 'Volver a mis cuadernos');
 }
 function closeNotebookView() {
   if (io) { io.disconnect(); io = null; }
@@ -1885,6 +2211,7 @@ function moreMenu() {
   });
   menu.append(
     mi('Exportar a PDF', function () { exportFlow(S.nb.id); }),
+    mi('Exportar cuaderno (.letrabonita)', function () { exportNotebookFile(S.nb.id); }),
     mi('Nombre y portada…', function () { editNotebookModal(S.nb); }),
     del);
   return menu;
@@ -1909,6 +2236,24 @@ async function deliverFile(blob, filename) {
   return 'downloaded';
 }
 
+/* Ventana "archivo listo": el botón de guardar tiene que pulsarse a mano para que iPadOS permita compartir */
+function fileReadyModal(title, text, blob, filename, btnId) {
+  openModal(function (box, close) {
+    var status = h('p', { class: 'mtext small', role: 'status' });
+    box.append(
+      h('h2', { class: 'mtitle', text: title }),
+      h('p', { class: 'mtext', text: text }),
+      h('p', { class: 'mtext small', text: filename + ' · ' + fmtSize(blob.size) }),
+      status,
+      h('div', { class: 'mactions' },
+        h('button', { type: 'button', class: 'btn', onclick: close }, 'Cerrar'),
+        h('button', { type: 'button', class: 'btn solid', id: btnId || 'btnSaveFile', onclick: async function () {
+          var res = await deliverFile(blob, filename);
+          status.textContent = res === 'shared' ? 'Compartido.' : res === 'downloaded' ? 'Descarga iniciada. Si no aparece, abre la app desde la dirección web publicada: esta vista previa no permite descargas.' : '';
+        } }, 'Guardar o compartir')));
+  });
+}
+
 async function exportFlow(nbId) {
   if (S.nb && S.nb.id === nbId) await flushSave();
   var nb = await DB.get('nb', nbId);
@@ -1916,20 +2261,10 @@ async function exportFlow(nbId) {
   showBusy('Preparando el PDF…');
   try {
     var blob = await buildPdf(nb, setBusy);
-    var filename = slug(nb.name) + '.pdf';
-    openModal(function (box, close) {
-      var note = h('p', { class: 'mtext', text: nb.pages.length + (nb.pages.length === 1 ? ' página' : ' páginas') + ' · ' + fmtSize(blob.size) + '. El texto de tus cajas queda como texto real: se puede buscar y seleccionar.' });
-      var status = h('p', { class: 'mtext small', role: 'status' });
-      box.append(
-        h('h2', { class: 'mtitle', text: 'PDF listo' }),
-        note, status,
-        h('div', { class: 'mactions' },
-          h('button', { type: 'button', class: 'btn', onclick: close }, 'Cerrar'),
-          h('button', { type: 'button', class: 'btn solid', id: 'btnSavePdf', onclick: async function () {
-            var res = await deliverFile(blob, filename);
-            status.textContent = res === 'shared' ? 'Compartido.' : res === 'downloaded' ? 'Descarga iniciada. Si no aparece, abre la app desde la dirección web publicada: esta vista previa no permite descargas.' : '';
-          } }, 'Guardar o compartir')));
-    });
+    closeModal();
+    fileReadyModal('PDF listo',
+      plural(nb.pages.length, 'página', 'páginas') + '. El texto de tus cajas queda como texto real: se puede buscar y seleccionar.',
+      blob, slug(nb.name) + '.pdf', 'btnSavePdf');
   } catch (e) {
     closeModal();
     toast('No se pudo crear el PDF: ' + (e && e.message ? e.message : 'error desconocido'));
@@ -2080,11 +2415,537 @@ async function buildPdf(nb, progress) {
   } finally { mirror.remove(); }
 }
 
+/* ===== Exportar e importar cuadernos (.letrabonita) y copia completa (.zip) =====
+   El formato es un zip normal con:
+     manifest.json   cuadernos, carpetas y la lista de archivos
+     files/<id>.<ext>  imágenes y PDFs importados
+     LEEME.txt       explicación
+   Un cuaderno suelto, una carpeta o toda la biblioteca usan el mismo formato. */
+var ARCHIVE_FORMAT = 1;
+var ARCHIVE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf' };
+var ARCHIVE_README = 'Letra Bonita - copia de cuadernos\r\n\r\n' +
+  'Este archivo es un .zip normal. Dentro hay:\r\n' +
+  '  manifest.json : los cuadernos y carpetas.\r\n' +
+  '  files/        : las imagenes y PDFs que usan los cuadernos.\r\n' +
+  '  pdf/          : (solo si lo pediste) un PDF de cada cuaderno.\r\n\r\n' +
+  'Para recuperarlo, abre Letra Bonita y elige: menu (tres puntos) > Importar cuaderno o copia.\r\n' +
+  'No hace falta descomprimirlo.\r\n';
+
+var utf8enc = new TextEncoder(), utf8dec = new TextDecoder('utf-8');
+function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+
+/* ---------- zip ---------- */
+var crcTable = null;
+function crc32(u8) {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[n] = c >>> 0;
+    }
+  }
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < u8.length; i++) crc = crcTable[(crc ^ u8[i]) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function canDeflate() {
+  try { new CompressionStream('deflate-raw'); new DecompressionStream('deflate-raw'); return true; } catch (e) { return false; }
+}
+async function pipeBytes(stream, u8) {
+  var w = stream.writable.getWriter();
+  w.write(u8).catch(function () {});
+  w.close().catch(function () {});
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+
+/* entries: [{name, data: Uint8Array, pack?: true}] -> Blob */
+async function zipBuild(entries) {
+  var parts = [], central = [], offset = 0, now = new Date();
+  var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  var dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  var deflate = canDeflate();
+  if (entries.length > 60000) throw new Error('Hay demasiados archivos para un solo .zip.');
+  for (var i = 0; i < entries.length; i++) {
+    var e = entries[i], nameB = utf8enc.encode(e.name), data = e.data, body = data, method = 0;
+    var crc = crc32(data);
+    if (e.pack && deflate && data.length > 64) {
+      try { var z = await pipeBytes(new CompressionStream('deflate-raw'), data); if (z.length < data.length) { body = z; method = 8; } } catch (err) {}
+    }
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, body.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, body.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nameB.length, true);
+    ch.setUint32(42, offset, true);
+    parts.push(new Uint8Array(lh.buffer), nameB, body);
+    central.push(new Uint8Array(ch.buffer), nameB);
+    offset += 30 + nameB.length + body.length;
+    if (offset > 0xFFFF0000) throw new Error('El archivo resultante pasaría de 4 GB. Exporta por carpetas.');
+    if (i % 8 === 7) await tick();
+  }
+  var cdSize = 0;
+  central.forEach(function (c) { cdSize += c.length; });
+  var eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, entries.length, true); eo.setUint16(10, entries.length, true);
+  eo.setUint32(12, cdSize, true); eo.setUint32(16, offset, true);
+  return new Blob(parts.concat(central, [new Uint8Array(eo.buffer)]), { type: 'application/zip' });
+}
+
+/* buf: ArrayBuffer -> {names, has(name), read(name) -> Promise<Uint8Array>} */
+function zipOpen(buf) {
+  var u8 = new Uint8Array(buf), dv = new DataView(buf), bad = 'El archivo está dañado o no es un zip.';
+  var eo = -1;
+  for (var i = u8.length - 22; i >= 0 && i >= u8.length - 22 - 65535; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+  }
+  if (eo < 0) throw new Error(bad);
+  var total = dv.getUint16(eo + 10, true), cdOff = dv.getUint32(eo + 16, true);
+  if (total === 0xFFFF || cdOff === 0xFFFFFFFF) throw new Error('Este zip es demasiado grande (zip64) y no se puede leer.');
+  var files = new Map(), p = cdOff;
+  for (var k = 0; k < total; k++) {
+    if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) throw new Error(bad);
+    var nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    var name = utf8dec.decode(u8.subarray(p + 46, p + 46 + nl));
+    files.set(name, { method: dv.getUint16(p + 10, true), csize: dv.getUint32(p + 20, true), lo: dv.getUint32(p + 42, true) });
+    p += 46 + nl + xl + cl;
+  }
+  return {
+    names: Array.from(files.keys()),
+    has: function (n) { return files.has(n); },
+    read: async function (name) {
+      var f = files.get(name);
+      if (!f) throw new Error('Falta un archivo dentro de la copia: ' + name);
+      if (f.lo + 30 > u8.length || dv.getUint32(f.lo, true) !== 0x04034b50) throw new Error(bad);
+      var start = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true);
+      if (start + f.csize > u8.length) throw new Error(bad);
+      var raw = u8.subarray(start, start + f.csize);
+      if (f.method === 0) return raw;
+      if (f.method === 8) {
+        if (!canDeflate()) throw new Error('Este navegador no puede descomprimir el archivo.');
+        return pipeBytes(new DecompressionStream('deflate-raw'), raw);
+      }
+      throw new Error('El zip usa una compresión que no se admite.');
+    }
+  };
+}
+
+/* ---------- crear archivos ---------- */
+async function buildArchive(kind, nbs, folders, opts) {
+  opts = opts || {};
+  var entries = [], files = {}, seen = {}, outNbs = [];
+  for (var i = 0; i < nbs.length; i++) {
+    var nb = clone(nbs[i]);
+    if (kind === 'notebook') nb.folder = null;
+    outNbs.push(nb);
+    var ids = blobIdsOf(nb);
+    for (var j = 0; j < ids.length; j++) {
+      var id = ids[j];
+      if (seen[id]) continue;
+      seen[id] = 1;
+      var rec = await DB.get('blob', id);
+      if (!rec) continue;
+      var name = 'files/' + id + '.' + (ARCHIVE_TYPES[rec.type] || 'bin');
+      files[id] = { name: name, type: rec.type };
+      entries.push({ name: name, data: new Uint8Array(rec.data) });
+    }
+    if (opts.progress) opts.progress('Empaquetando… ' + (i + 1) + ' de ' + nbs.length);
+    await tick();
+  }
+  var manifest = {
+    app: 'letra-bonita', format: ARCHIVE_FORMAT, kind: kind, exported: Date.now(),
+    folders: folders.map(function (f) { return { id: f.id, name: f.name, color: f.color, created: f.created, updated: f.updated }; }),
+    notebooks: outNbs, files: files
+  };
+  entries.unshift(
+    { name: 'manifest.json', data: utf8enc.encode(JSON.stringify(manifest)), pack: true },
+    { name: 'LEEME.txt', data: utf8enc.encode(ARCHIVE_README), pack: true });
+  (opts.extra || []).forEach(function (x) { entries.push(x); });
+  if (opts.progress) opts.progress('Creando el archivo…');
+  return zipBuild(entries);
+}
+
+async function exportNotebookFile(nbId) {
+  if (S.nb && S.nb.id === nbId) await flushSave();
+  var nb = await DB.get('nb', nbId);
+  if (!nb) return;
+  showBusy('Preparando el cuaderno…');
+  try {
+    var blob = await buildArchive('notebook', [nb], [], { progress: setBusy });
+    closeModal();
+    fileReadyModal('Cuaderno listo',
+      'Contiene el cuaderno con sus imágenes y PDFs. Para llevarlo a otro iPad, envíalo (AirDrop, Archivos, correo…) y en Letra Bonita usa ⋯ › Importar cuaderno o copia.',
+      blob, slug(nb.name) + '.letrabonita', 'btnSaveNb');
+  } catch (e) { exportFailed(e); }
+}
+async function exportFolderFile(folderId) {
+  var f = await DB.get('folder', folderId);
+  if (!f) return;
+  var nbs = (await DB.all('nb')).filter(function (nb) { return nb.folder === folderId; });
+  if (!nbs.length) { toast('La carpeta está vacía: no hay nada que exportar'); return; }
+  showBusy('Preparando la carpeta…');
+  try {
+    var blob = await buildArchive('folder', nbs, [f], { progress: setBusy });
+    closeModal();
+    fileReadyModal('Carpeta lista',
+      'Contiene ' + plural(nbs.length, 'cuaderno', 'cuadernos') + ' con sus imágenes y PDFs. En otro iPad, usa ⋯ › Importar cuaderno o copia y se creará la carpeta.',
+      blob, 'carpeta-' + slug(f.name) + '.letrabonita', 'btnSaveFolder');
+  } catch (e) { exportFailed(e); }
+}
+function exportFailed(e) {
+  closeModal();
+  toast('No se pudo exportar: ' + (e && e.message ? e.message : 'error desconocido'));
+  if (window.console) console.error(e);
+}
+
+function exportAllFlow() {
+  if (!S.nbs.length) { toast('Aún no hay cuadernos que exportar'); return; }
+  openModal(function (box, close) {
+    var withPdf = h('input', { type: 'checkbox', id: 'optPdf' });
+    box.append(
+      h('h2', { class: 'mtitle', text: 'Exportar todos los cuadernos' }),
+      h('p', { class: 'mtext', text: 'Se crea un archivo .zip con ' + plural(S.nbs.length, 'cuaderno', 'cuadernos') +
+        (S.folders.length ? ' y ' + plural(S.folders.length, 'carpeta', 'carpetas') : '') +
+        ', con sus imágenes y PDFs. Sirve de copia de seguridad y para llevarlo todo a otro iPad: allí se recupera con ⋯ › Importar cuaderno o copia.' }),
+      h('label', { class: 'check' }, withPdf, h('span', { text: 'Incluir también un PDF de cada cuaderno (tarda más)' })),
+      h('div', { class: 'mactions' },
+        h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar'),
+        h('button', { type: 'button', class: 'btn solid', id: 'btnMakeZip', onclick: function () { var pdfs = withPdf.checked; close(); runExportAll(pdfs); } }, 'Crear .zip')));
+  });
+}
+async function runExportAll(withPdfs) {
+  if (S.nb) await flushSave();
+  var nbs = await DB.all('nb'), folders = await DB.all('folder');
+  nbs.sort(function (a, b) { return b.updated - a.updated; });
+  showBusy('Preparando la copia…');
+  try {
+    var extra = [], failed = 0, used = {};
+    if (withPdfs) {
+      for (var i = 0; i < nbs.length; i++) {
+        var nb = nbs[i], fo = null;
+        folders.forEach(function (f) { if (f.id === nb.folder) fo = f; });
+        try {
+          var pdf = await buildPdf(nb, function (m) { setBusy('PDF ' + (i + 1) + ' de ' + nbs.length + ' · ' + m); });
+          var base = 'pdf/' + (fo ? slug(fo.name) + '/' : '') + slug(nb.name), nm = base + '.pdf', n = 2;
+          while (used[nm]) nm = base + '-' + (n++) + '.pdf';
+          used[nm] = 1;
+          extra.push({ name: nm, data: new Uint8Array(await pdf.arrayBuffer()) });
+        } catch (err) { failed++; if (window.console) console.error(err); }
+      }
+    }
+    var blob = await buildArchive('backup', nbs, folders, { progress: setBusy, extra: extra });
+    closeModal();
+    fileReadyModal('Copia lista',
+      plural(nbs.length, 'cuaderno', 'cuadernos') + (folders.length ? ' y ' + plural(folders.length, 'carpeta', 'carpetas') : '') +
+      (withPdfs ? ', con PDF de ' + (nbs.length - failed) + (failed ? '. No se pudo crear el PDF de ' + plural(failed, 'cuaderno', 'cuadernos') : '') : '') + '.',
+      blob, 'letra-bonita-copia-' + new Date().toISOString().slice(0, 10) + '.zip', 'btnSaveZip');
+  } catch (e) { exportFailed(e); }
+}
+
+/* ---------- importar ---------- */
+function cleanId(x) { return typeof x === 'string' ? x.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 40) : ''; }
+function cleanStr(v, d, max) { return typeof v === 'string' && v.trim() ? v.slice(0, max) : d; }
+function cleanNum(v, d, lo, hi) { v = +v; return isFinite(v) ? clamp(v, lo, hi) : d; }
+function cleanColor(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : COVER_COLORS[0]; }
+function oneOf(list, v, d) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return v; return d; }
+
+function rawBlobIds(raw) {
+  var ids = [];
+  function add(x) { if (typeof x === 'string' && ids.indexOf(x) < 0) ids.push(x); }
+  if (raw.cover && typeof raw.cover === 'object') add(raw.cover.img);
+  (Array.isArray(raw.pages) ? raw.pages : []).forEach(function (p) {
+    if (!p || typeof p !== 'object') return;
+    if (p.bg && typeof p.bg === 'object') add(p.bg.blob);
+    (Array.isArray(p.items) ? p.items : []).forEach(function (it) { if (it && it.t === 'img') add(it.blob); });
+  });
+  return ids;
+}
+
+async function importBlob(z, prefix, meta, oldId, map, added) {
+  var m = meta[oldId];
+  if (!m || typeof m.name !== 'string' || !z.has(prefix + m.name)) { map[oldId] = null; return; }
+  var bytes = await z.read(prefix + m.name);
+  var type = typeof m.type === 'string' && /^[a-z]+\/[a-z0-9.+-]+$/i.test(m.type) ? m.type : 'application/octet-stream';
+  var id = cleanId(oldId);
+  if (!id || await DB.get('blob', id)) id = uid();
+  await DB.put('blob', { id: id, type: type, data: bytes.slice().buffer });
+  added.push(id);
+  map[oldId] = id;
+}
+
+/* Comprueba y normaliza un cuaderno leído de un archivo. map: id de archivo en la copia -> id nuevo (o null si falta) */
+function cleanNotebook(raw, map, report) {
+  var cv = raw.cover && typeof raw.cover === 'object' ? raw.cover : {};
+  var now = Date.now();
+  var nb = {
+    id: uid(),
+    name: cleanStr(raw.name, 'Sin título', 120),
+    paper: oneOf(PAPERS, raw.paper, 'rayado'),
+    cover: {
+      color: cleanColor(cv.color), pattern: oneOf(COVER_PATTERNS, cv.pattern, 'etiqueta'),
+      font: fontById(cv.font).id, img: typeof cv.img === 'string' && map[cv.img] ? map[cv.img] : null
+    },
+    folder: null, pages: [],
+    created: cleanNum(raw.created, now, 0, now), updated: cleanNum(raw.updated, now, 0, now)
+  };
+  if (typeof cv.img === 'string' && cv.img && !map[cv.img]) report.missing++;
+  (Array.isArray(raw.pages) ? raw.pages : []).slice(0, 1000).forEach(function (p) {
+    if (!p || typeof p !== 'object') return;
+    var bg = null;
+    if (p.bg && typeof p.bg === 'object' && p.bg.kind === 'pdf') {
+      if (map[p.bg.blob]) {
+        var rot = Math.round(cleanNum(p.bg.rot, 0, -3600, 3600) / 90);
+        bg = { kind: 'pdf', blob: map[p.bg.blob], idx: Math.floor(cleanNum(p.bg.idx, 0, 0, 100000)), rot: ((rot % 4) + 4) % 4 * 90 };
+      } else report.missing++;
+    }
+    var page = { id: cleanId(p.id) || uid(), w: cleanNum(p.w, A4W, 100, 5000), h: cleanNum(p.h, A4H, 100, 5000), paper: oneOf(PAPERS, p.paper, 'liso'), bg: bg, items: [] };
+    (Array.isArray(p.items) ? p.items : []).slice(0, 5000).forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var base = { id: cleanId(it.id) || uid(), x: cleanNum(it.x, 0, -5000, 5000), y: cleanNum(it.y, 0, -5000, 5000), w: cleanNum(it.w, 100, 4, 5000) };
+      if (it.t === 'text') {
+        page.items.push(Object.assign(base, {
+          t: 'text', n: cleanNum(it.n, 18, 4, 400), ls: cleanNum(it.ls, 1.35, 0.8, 4), font: fontById(it.font).id,
+          ink: INKS.some(function (k) { return k[0] === it.ink; }) ? it.ink : 'blue',
+          text: String(it.text === null || it.text === undefined ? '' : it.text).slice(0, 200000)
+        }));
+      } else if (it.t === 'img') {
+        if (typeof it.blob !== 'string' || !map[it.blob]) { report.missing++; return; }
+        page.items.push(Object.assign(base, { t: 'img', blob: map[it.blob], h: cleanNum(it.h, 100, 4, 5000), r: cleanNum(it.r, 0, -3600, 3600) }));
+      }
+    });
+    nb.pages.push(page);
+  });
+  if (!nb.pages.length) nb.pages.push(newPage(nb.paper));
+  return nb;
+}
+
+async function importArchive(file, intoFolder, progress) {
+  var notOurs = 'Este archivo no es una copia de Letra Bonita.';
+  var z;
+  try { z = zipOpen(await file.arrayBuffer()); } catch (e) { throw new Error(notOurs); }
+  var mname = null;
+  z.names.forEach(function (n) {
+    if (/(^|\/)manifest\.json$/.test(n) && n.indexOf('__MACOSX/') !== 0 && (mname === null || n.length < mname.length)) mname = n;
+  });
+  if (mname === null) throw new Error(notOurs);
+  var prefix = mname.slice(0, mname.length - 'manifest.json'.length), man;
+  try { man = JSON.parse(utf8dec.decode(await z.read(mname))); } catch (e) { throw new Error(notOurs); }
+  if (!man || man.app !== 'letra-bonita' || !Array.isArray(man.notebooks)) throw new Error(notOurs);
+  if ((+man.format || 0) > ARCHIVE_FORMAT) throw new Error('Este archivo viene de una versión más nueva de Letra Bonita. Actualiza la app e inténtalo otra vez.');
+  if (man.notebooks.length > 3000) throw new Error('El archivo tiene demasiados cuadernos.');
+  var meta = man.files && typeof man.files === 'object' ? man.files : {};
+  var report = { notebooks: 0, folders: 0, renamed: 0, missing: 0 };
+  var now = Date.now(), folderMap = {};
+
+  var rawFolders = Array.isArray(man.folders) ? man.folders : [];
+  for (var fi = 0; fi < rawFolders.length; fi++) {
+    var rf = rawFolders[fi];
+    var fid = rf && typeof rf === 'object' ? cleanId(rf.id) : '';
+    if (!fid) continue;
+    if (await DB.get('folder', fid)) { folderMap[fid] = fid; continue; }
+    await DB.put('folder', { id: fid, name: cleanStr(rf.name, 'Carpeta', 60), color: cleanColor(rf.color), created: cleanNum(rf.created, now, 0, now), updated: now });
+    folderMap[fid] = fid;
+    report.folders++;
+  }
+
+  var into = man.kind === 'notebook' || !man.kind ? (intoFolder || null) : null;
+  for (var i = 0; i < man.notebooks.length; i++) {
+    var raw = man.notebooks[i];
+    if (!raw || typeof raw !== 'object') continue;
+    if (progress) progress('Importando… ' + (i + 1) + ' de ' + man.notebooks.length);
+    await tick();
+    var added = [], map = {};
+    try {
+      var oldIds = rawBlobIds(raw);
+      for (var b = 0; b < oldIds.length; b++) await importBlob(z, prefix, meta, oldIds[b], map, added);
+      var nb = cleanNotebook(raw, map, report);
+      var wantId = cleanId(raw.id);
+      if (wantId && !(await DB.get('nb', wantId))) nb.id = wantId;
+      else if (wantId) { nb.name = (nb.name + ' (importado)').slice(0, 130); report.renamed++; }
+      nb.folder = folderMap[cleanId(raw.folder)] || into;
+      await DB.put('nb', nb);
+      report.notebooks++;
+    } catch (err) {
+      for (var d = 0; d < added.length; d++) { try { await DB.del('blob', added[d]); } catch (e2) {} }
+      throw err;
+    }
+  }
+  return report;
+}
+
+async function importFlow() {
+  var file = await pickFile('');
+  if (!file) return;
+  showBusy('Leyendo el archivo…');
+  try {
+    var rep = await importArchive(file, S.folder, setBusy);
+    closeModal();
+    await loadLibrary();
+    renderLibrary();
+    openModal(function (box, close) {
+      var lines = [];
+      lines.push('Se ' + (rep.notebooks === 1 ? 'ha importado ' : 'han importado ') + plural(rep.notebooks, 'cuaderno', 'cuadernos') +
+        (rep.folders ? ' y ' + plural(rep.folders, 'carpeta', 'carpetas') : '') + '.');
+      if (rep.renamed) lines.push(plural(rep.renamed, 'cuaderno ya existía', 'cuadernos ya existían') + ': se ' + (rep.renamed === 1 ? 'ha añadido como copia' : 'han añadido como copias') + ' con «(importado)» en el nombre.');
+      if (rep.missing) lines.push('Faltaban ' + plural(rep.missing, 'imagen o PDF', 'imágenes o PDFs') + ' dentro del archivo; esas partes se han omitido.');
+      box.append(
+        h('h2', { class: 'mtitle', text: 'Importación terminada' }),
+        h('div', { class: 'msgs' }, lines.map(function (l) { return h('p', { class: 'mtext', text: l }); })),
+        h('div', { class: 'mactions' }, h('button', { type: 'button', class: 'btn solid', id: 'impDone', onclick: close }, 'Listo')));
+    });
+  } catch (e) {
+    closeModal();
+    await loadLibrary();
+    renderLibrary();
+    openModal(function (box, close) {
+      box.append(
+        h('h2', { class: 'mtitle', text: 'No se pudo importar' }),
+        h('p', { class: 'mtext', text: e && e.message ? e.message : 'Error desconocido.' }),
+        h('div', { class: 'mactions' }, h('button', { type: 'button', class: 'btn', id: 'impClose', onclick: close }, 'Cerrar')));
+    });
+    if (window.console) console.error(e);
+  }
+}
+
+/* ===== Dispositivo, instalación en la pantalla de inicio y avisos ===== */
+var ENV = (function () {
+  var ua = navigator.userAgent || '';
+  var iframe = false;
+  try { iframe = window.self !== window.top; } catch (e) { iframe = true; }
+  var standalone = false;
+  try { standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+  /* Desde iPadOS 13 Safari se identifica como Mac: un "Mac" con pantalla táctil es un iPad */
+  var ipad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var iphone = /iPhone|iPod/.test(ua);
+  return { iframe: iframe, standalone: standalone, ipad: ipad, ios: ipad || iphone, iphone: iphone, android: /Android/.test(ua) };
+})();
+
+var deferredInstall = null;   /* Chrome y Edge ofrecen instalar con un solo toque */
+var deviceNoteHidden = false;
+
+function shareIcon() {
+  var s = h('span', { class: 'ico', 'aria-hidden': 'true' });
+  s.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 10H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  return s;
+}
+function strong(t) { return h('strong', { text: t }); }
+
+function deviceModal(first, next) {
+  openModal(function (box, close) {
+    var kind = ENV.iphone ? 'iphone' : ENV.android ? 'android' : 'other';
+    var items = [];
+    items.push(h('li', null, strong('Tablet Android con lápiz (Android 14 o superior): '),
+      'el sistema puede convertir la escritura a mano en cualquier campo de texto, también en Chrome (en Samsung se llama «Escritura directa»). Puede que funcione, pero no lo he podido probar.'));
+    items.push(h('li', null, strong('Ordenador: '), 'se puede usar con el teclado. No hay conversión de la escritura a mano.'));
+    if (kind === 'iphone') items.push(h('li', null, strong('iPhone: '), 'no admite Apple Pencil, así que solo funciona con el teclado.'));
+    box.append(
+      h('h2', { class: 'mtitle', text: 'Este dispositivo no es un iPad' }),
+      h('p', { class: 'mtext', text: 'Letra Bonita está pensada para iPad con Apple Pencil. La conversión de tu escritura a letra bonita la hace Scribble, una función de iPadOS que no existe en otros sistemas.' }),
+      h('p', { class: 'mtext', text: 'Aquí puedes abrir la app, crear cuadernos, insertar imágenes y PDFs y exportar, pero no se garantiza que escribir a mano funcione:' }),
+      h('ul', { class: 'mlist' }, items),
+      h('div', { class: 'mactions' },
+        h('button', { type: 'button', class: 'btn solid', id: 'devOk', onclick: function () { close(); if (next) next(); } }, first ? 'Entendido, continuar' : 'Cerrar')));
+  });
+}
+
+function installModal(first) {
+  openModal(function (box, close) {
+    var steps;
+    if (ENV.ios) {
+      steps = [
+        h('li', null, 'Abre esta página en Safari y toca ', strong('Compartir'), ' ', shareIcon(), ' (el cuadrado con una flecha hacia arriba, en la barra superior).'),
+        h('li', null, 'Desliza el menú y elige ', strong('Añadir a pantalla de inicio'), '.'),
+        h('li', null, 'Toca ', strong('Añadir'), ' y, a partir de ahora, abre Letra Bonita desde su icono.')
+      ];
+    } else if (ENV.android) {
+      steps = [
+        h('li', null, 'Abre el menú ', strong('⋮'), ' de Chrome.'),
+        h('li', null, 'Elige ', strong('Instalar app'), ' o ', strong('Añadir a la pantalla de inicio'), '.'),
+        h('li', null, 'Confirma y abre Letra Bonita desde su icono.')
+      ];
+    } else {
+      steps = [
+        h('li', null, 'En Chrome o Edge: pulsa el icono de instalar de la barra de direcciones, o el menú › ', strong('Instalar Letra Bonita'), '.'),
+        h('li', null, 'En Safari para Mac: ', strong('Archivo › Añadir al Dock'), '.')
+      ];
+    }
+    var canNative = !!deferredInstall;
+    box.append(
+      h('h2', { class: 'mtitle', text: first ? 'Tus cuadernos pueden perderse si no instalas la app' : 'Añadir a la pantalla de inicio' }),
+      h('p', { class: 'mtext', text: first
+        ? 'Los cuadernos se guardan solo en este dispositivo, dentro del navegador. Si usas la web desde una pestaña, Safari puede borrar sus datos cuando pasas unos 7 días sin abrirla. La app añadida a la pantalla de inicio no tiene ese límite.'
+        : 'Instalada, la app se abre a pantalla completa y el sistema no borra sus datos por falta de uso.' }),
+      h('ol', { class: 'mlist steps' }, steps),
+      h('p', { class: 'mtext small', text: 'Los cuadernos de la pestaña y los de la app instalada son independientes. Si ya has creado cuadernos aquí, antes de instalar usa ⋯ › Exportar todo en un .zip y luego impórtalos en la app instalada. Haz copias de seguridad de vez en cuando.' }),
+      h('div', { class: 'mactions' },
+        h('button', { type: 'button', class: 'btn', id: 'instOk', onclick: close }, first ? 'Lo he entendido' : 'Cerrar'),
+        canNative ? h('button', { type: 'button', class: 'btn solid', onclick: function () { close(); installFlow(); } }, 'Instalar ahora') : null));
+  });
+}
+
+function installFlow() {
+  if (deferredInstall) {
+    var ev = deferredInstall;
+    deferredInstall = null;
+    try {
+      ev.prompt();
+      if (ev.userChoice) ev.userChoice.then(function (c) { if (c && c.outcome === 'accepted') { ENV.standalone = true; } renderNotices(); }, function () { renderNotices(); });
+    } catch (e) { installModal(false); }
+    renderNotices();
+    return;
+  }
+  installModal(false);
+}
+
+function renderNotices() {
+  var box = $('#notices');
+  if (!box) return;
+  box.replaceChildren();
+  if (ENV.iframe) return;
+  if (!ENV.ipad && !deviceNoteHidden) {
+    box.append(h('div', { class: 'noticebar warn', id: 'noteDevice', role: 'note' },
+      h('p', null, strong('Este dispositivo no es un iPad. '), 'La conversión de tu escritura a letra bonita no está garantizada.'),
+      h('div', { class: 'row-actions' },
+        h('button', { type: 'button', class: 'btn', id: 'devMore', onclick: function () { deviceModal(false); } }, 'Más información'),
+        h('button', { type: 'button', class: 'btn', id: 'devHide', onclick: function () { deviceNoteHidden = true; renderNotices(); } }, 'Cerrar aviso'))));
+  }
+  if (!ENV.standalone) {
+    box.append(h('div', { class: 'noticebar', id: 'noteInstall', role: 'note' },
+      h('p', null, strong('Añade la app a la pantalla de inicio. '), 'Si no, el navegador puede borrar tus cuadernos con el tiempo.'),
+      h('button', { type: 'button', class: 'btn solid', id: 'btnInstall', onclick: installFlow }, 'Añadir a pantalla de inicio')));
+  }
+}
+
+/* Primera vez: avisa del dispositivo (si no es iPad) y de la pérdida de datos (si no está instalada) */
+function firstRunFlow() {
+  if (ENV.iframe) return;
+  function installStep() {
+    if (!ENV.standalone && lsx.get('lb3.inst') !== '1') { lsx.set('lb3.inst', '1'); installModal(true); }
+  }
+  if (!ENV.ipad && lsx.get('lb3.dev') !== '1') { lsx.set('lb3.dev', '1'); deviceModal(true, installStep); return; }
+  installStep();
+}
+
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  deferredInstall = e;
+  if (S.nb === null && $('#notices')) renderNotices();
+});
+window.addEventListener('appinstalled', function () {
+  deferredInstall = null;
+  ENV.standalone = true;
+  if ($('#notices')) renderNotices();
+});
+
 /* ===== Arranque, rutas y eventos globales ===== */
 async function route() {
   closePop();
   closeModal();
   var m = location.hash.match(/^#nb-([a-z0-9]+)$/);
+  var fm = location.hash.match(/^#f-([a-z0-9]+)$/);
   await flushSave();
   if (m) {
     var nb = await DB.get('nb', m[1]);
@@ -2093,6 +2954,8 @@ async function route() {
   } else {
     closeNotebookView();
     await loadLibrary();
+    if (fm && !folderById(fm[1])) { location.hash = '#lib'; return; }
+    S.folder = fm ? fm[1] : null;
     renderLibrary();
     $('#viewNb').hidden = true;
     $('#viewLib').hidden = false;
@@ -2102,7 +2965,14 @@ async function route() {
 
 function wire() {
   $('#btnNew').addEventListener('click', function () { editNotebookModal(null); });
-  $('#btnBack').addEventListener('click', function () { location.hash = '#lib'; });
+  $('#btnNewFolder').addEventListener('click', function () { folderModal(null); });
+  $('#btnUp').addEventListener('click', function () { location.hash = '#lib'; });
+  var libMore = $('#btnLibMore');
+  libMore.addEventListener('click', function () {
+    if (popToggle(libMore)) return;
+    openPop(libMore, libraryMenu());
+  });
+  $('#btnBack').addEventListener('click', function () { location.hash = backHash(S.nb); });
   $('#nbTitle').addEventListener('click', function () { if (S.nb) editNotebookModal(S.nb); });
   [['#btnAa', buildSettings], ['#btnAdd', addMenu], ['#btnMore', moreMenu]].forEach(function (pair) {
     var btn = $(pair[0]);
@@ -2157,6 +3027,7 @@ function wire() {
   wire();
   await route();
   document.documentElement.setAttribute('data-ready', '1');
+  firstRunFlow();
 })();
 
 })();
