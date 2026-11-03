@@ -1,5 +1,5 @@
 // Letra Bonita: sirve la última versión si hay conexión y la copia guardada si no la hay.
-const CACHE = 'letra-bonita-v3';
+const CACHE = 'letra-bonita-v5';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
