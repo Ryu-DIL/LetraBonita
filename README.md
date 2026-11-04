@@ -16,7 +16,8 @@ Cuadernos para el iPad donde escribes a mano con el Apple Pencil y tu letra se c
 - **Letra bonita.** Usa Scribble de iPadOS para convertir lo que escribes con el Pencil en texto, mostrado con una fuente de caligrafía: Dancing Script, Caveat, Kalam, Great Vibes, Satisfy, Indie Flower, Patrick Hand o Homemade Apple.
 - **Papel.** Rayado, cuadros, **puntos** o liso, por página. El papel de las páginas nuevas se elige al crear o editar el cuaderno; el de una página concreta, en ⋯ › *Papel de esta página*.
 - **Imágenes.** Inserta PNG o JPG y muévelos, escálalos o gíralos dentro de la página.
-- **PDF para escribir encima.** Importa un PDF (hasta 300 páginas) y escribe sobre él. Las páginas se muestran vectoriales, nítidas.
+- **PDF para escribir encima.** Importa uno o **varios PDF a la vez** (hasta 300 páginas cada uno) y escribe sobre ellos. Las páginas se muestran vectoriales, nítidas.
+- **Índice de PDFs.** Cuando un cuaderno tiene PDFs importados aparece el botón **Índice**: lista todos, con su página de inicio y cuántas páginas tienen; tocar uno te lleva a él. El nombre se puede cambiar (véase *Índice de PDFs*).
 - **Exportar a PDF con texto real.** Lo que escribes sale como texto del PDF (se puede buscar y seleccionar), con las fuentes incrustadas. No hace falta OCR. Los dibujos salen como trazos vectoriales. Al exportar puedes **incluir o no la portada** del cuaderno como primera página (la elección se recuerda).
 - **Exportar e importar cuadernos.** Un cuaderno, una carpeta o toda la biblioteca se guardan en un archivo que otra copia de la app puede importar (véase más abajo).
 - **Avisos de instalación y de dispositivo.** La primera vez avisa de que, sin añadir la app a la pantalla de inicio, el navegador puede borrar los cuadernos. Hay un botón *Añadir a pantalla de inicio* en la biblioteca mientras no esté instalada. Si el dispositivo no es un iPad, lo avisa.
@@ -65,6 +66,16 @@ Mientras arrastras ves la forma en vivo, y se aplican el color y el grosor elegi
 - **Al cambiar el tamaño o la letra:** el interlineado se ajusta para que cada salto de línea caiga sobre una raya (un múltiplo de la separación entre rayas) y la caja se queda sobre su raya. El deslizador de interlineado también se acerca a esos valores.
 - Solo actúa en páginas de papel rayado sin PDF de fondo. Se puede desactivar en **Aa › Encajar en las rayas**.
 
+### Índice de PDFs
+- En cuanto un cuaderno tiene al menos un PDF importado aparece, arriba, el botón **Índice** (en pantallas pequeñas, solo el icono). Si no hay PDFs no se ve.
+- **Importar varios a la vez:** *+ Añadir › PDF para escribir encima…* deja elegir varios archivos. Se colocan uno tras otro, justo después de la página en la que estás (o sustituyendo a la hoja en blanco si el cuaderno está vacío). Al terminar, el aviso trae un atajo **Ver índice**. Si alguno no se puede abrir, el aviso dice cuál y los demás se importan igualmente.
+- **Saltar:** toca un PDF de la lista y la hoja se coloca justo bajo la barra, en su primera página. El PDF donde estás aparece resaltado.
+- **Cambiar el nombre:** el lápiz de cada fila abre *Nombre en el índice*. Al principio el nombre es el del archivo sin «.pdf». Solo cambia lo que se ve en el índice, no el archivo. *Usar el nombre del archivo* lo restaura; si lo dejas vacío, también se restaura.
+- Con **más de 7 PDFs** aparece un buscador (no distingue mayúsculas ni tildes).
+- El índice se calcula siempre a partir de las páginas: si añades, borras o deshaces páginas, se actualiza solo. Si borras todas las páginas de un PDF, desaparece de la lista; si lo deshaces en la misma sesión, vuelve con el nombre que le habías puesto.
+- Los nombres se guardan con el cuaderno y van en las copias, en *Exportar cuaderno* y al duplicarlo. Los PDFs importados con versiones anteriores de la app aparecen como «PDF 1», «PDF 2»… (en orden) hasta que los renombres.
+- Si un mismo PDF queda partido en trozos (por ejemplo, insertas otro PDF en medio), el índice lo lleva a su primera página.
+
 ### Con el dedo
 - Desplazarse por las páginas. El dedo no dibuja ni crea cajas.
 - **Tocar una imagen** la selecciona. Con la imagen seleccionada, arrástrala para moverla y usa sus tiradores: **⤡** escala, **↻** gira (se ajusta a 0°, 90°, 180° y 270°) y **×** la quita.
@@ -77,7 +88,8 @@ Mientras arrastras ves la forma en vivo, y se aplican el color y el grosor elegi
 
 ### Menús de la barra superior del cuaderno
 - **Aa:** letra, tamaño, interlineado y tinta. Se aplica a la caja seleccionada y a las cajas nuevas.
-- **+ Añadir:** caja de texto, imagen, PDF para escribir encima o página nueva.
+- **Índice:** lista de los PDFs del cuaderno, para saltar a uno o cambiarle el nombre (solo aparece si hay PDFs).
+- **+ Añadir:** caja de texto, imagen, PDF (uno o varios) para escribir encima o página nueva.
 - **Texto / Dibujo:** cambia entre escribir y dibujar.
 - **↶ ↷:** deshacer y rehacer.
 - **⋯:** papel de la página, exportar a PDF, exportar el cuaderno, nombre y portada, eliminar la página.
@@ -164,6 +176,7 @@ python3 -m http.server 8000
 - Exportar a un archivo abre la hoja de compartir de iPadOS (*Guardar en Archivos*, AirDrop…). Si el iPad no ofrece compartir ese archivo, la app prueba con una descarga normal, que en la app instalada puede no funcionar; en ese caso, exporta desde Safari. Esto no se ha podido probar en un iPad real.
 - Para pasar los cuadernos de un dispositivo a otro no hay sincronización automática: se hace con un archivo.
 - En el PDF exportado, el reparto en líneas puede diferir un poco del de la pantalla en casos límite, y los caracteres que la fuente no tiene se omiten.
+- El índice enseña un nombre por PDF importado, no por capítulos ni marcadores internos del PDF. Los PDFs que ya estaban en un cuaderno antes de existir el índice no tienen nombre de archivo guardado y salen como «PDF 1», «PDF 2»…
 - Los PDFs importados con páginas rotadas se exportan como imagen en lugar de vectoriales.
 - El zip de una copia completa se crea en memoria; con bibliotecas de varios cientos de MB puede ser lento. En ese caso, exporta por carpetas.
 

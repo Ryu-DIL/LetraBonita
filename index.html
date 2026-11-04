@@ -432,7 +432,57 @@ div.cover { cursor: default; }
   cursor: pointer;
 }
 .pageind { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
-.nbactions { display: flex; gap: 8px; }
+.nbactions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn[hidden] { display: none; }
+#btnIndex { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; }
+#btnIndex[hidden] { display: none; }
+#btnIndex svg { flex: none; }
+
+/* Índice de PDFs */
+.docindex { display: grid; gap: 8px; min-width: min(340px, 80vw); }
+.docindex .label { margin: 4px 8px 0; }
+.docindex .dfilter { min-height: 44px; font-size: 16px; }
+.dlist { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.drow { display: flex; align-items: stretch; gap: 2px; border-radius: 10px; }
+.drow.here { background: var(--hint-bg); }
+.djump {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  min-height: 54px;
+  padding: 8px 12px;
+  text-align: left;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.djump:hover { background: var(--hover); }
+.djump .dn { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.djump .ds { font-size: 12.5px; color: var(--muted); }
+.dedit {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dedit:hover { background: var(--hover); color: var(--fg); }
+.dnone { padding: 12px; color: var(--muted); }
+:is(.djump, .dedit):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .btn.icon { display: inline-grid; place-items: center; min-width: 44px; padding: 0; }
 .btn.icon svg { display: block; }
 .btn:disabled { opacity: 0.38; cursor: default; border-color: var(--line); }
@@ -829,6 +879,8 @@ div.cover { cursor: default; }
 @media (max-width: 520px) {
   .nbtitle { flex-basis: 100%; order: 3; font-size: 26px; }
   .pageind { margin-left: auto; }
+  #btnIndex { padding: 0 12px; }
+  #btnIndex .lbl { display: none; }
   .inkbar { order: 4; gap: 6px 12px; padding: 4px 8px; }
   .inkbar .swatch { width: 36px; height: 36px; }
   #viewNb[data-mode="draw"] .nbtitle { display: none; }
@@ -869,6 +921,7 @@ div.cover { cursor: default; }
       <button type="button" class="btn" role="radio" data-mode="draw" aria-checked="false" title="Dibujo: el lápiz dibuja tal cual, sin convertir">Dibujo</button>
     </div>
     <div class="nbactions">
+      <button type="button" class="btn" id="btnIndex" aria-haspopup="dialog" aria-label="Índice de PDFs" title="Índice de PDFs" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg><span class="lbl">Índice</span></button>
       <button type="button" class="btn icon" id="btnUndo" aria-label="Deshacer" title="Deshacer" disabled></button>
       <button type="button" class="btn icon" id="btnRedo" aria-label="Rehacer" title="Rehacer" disabled></button>
       <button type="button" class="btn" id="btnAa" aria-haspopup="dialog" aria-label="Ajustes de letra">Aa</button>
@@ -1588,6 +1641,7 @@ async function duplicateNotebook(nb) {
       if (p.items[j].t === 'img') p.items[j].blob = await dup(p.items[j].blob);
     }
   }
+  copy.docs = (copy.docs || []).filter(function (d) { return map[d.blob]; }).map(function (d) { d.blob = map[d.blob]; return d; });
   await DB.put('nb', copy);
   await loadLibrary();
   renderLibrary();
@@ -1684,11 +1738,15 @@ function editNotebookModal(nb) {
 
 /* Selector de archivos reutilizable */
 var filePick;
-function pickFile(accept) {
+function pickFile(accept, multiple) {
   return new Promise(function (resolve) {
     filePick.value = '';
     filePick.accept = accept;
-    filePick.onchange = function () { resolve((filePick.files && filePick.files[0]) || null); };
+    filePick.multiple = !!multiple;
+    filePick.onchange = function () {
+      var fs = Array.prototype.slice.call(filePick.files || []);
+      resolve(multiple ? fs : (fs[0] || null));
+    };
     filePick.click();
   });
 }
@@ -1733,6 +1791,11 @@ async function flushSave() {
   if (!dirty || !S.nb) return;
   dirty = false;
   var out = clone(S.nb);
+  /* En lo guardado solo quedan los PDF que aún tienen páginas; en memoria se conservan, por si se deshace un borrado */
+  if (out.docs) {
+    var used = blobIdsOf(out);
+    out.docs = out.docs.filter(function (d) { return used.indexOf(d.blob) >= 0; });
+  }
   out.pages.forEach(function (p) { p.items = p.items.filter(function (it) { return it.t !== 'text' || it.text.trim() !== ''; }); });
   try { await DB.put('nb', out); }
   catch (e) { dirty = true; toast('No se pudo guardar. Puede que el iPad no tenga espacio.'); }
@@ -1765,6 +1828,7 @@ function showNotebook(nb) {
   $('#nbTitle').textContent = nb.name || 'Sin título';
   updateBackLabel();
   buildAllPages();
+  updateIndexButton();
   rulerReset();
   setMode('text');
   histReset();
@@ -1784,6 +1848,7 @@ function rebuildPages() {
   RUL.el = null;
   buildAllPages();
   updatePageIndicator();
+  updateIndexButton();
   syncRuler();
 }
 function closeNotebookView() {
@@ -1925,6 +1990,7 @@ function deleteCurrentPage() {
   histStep();
   var at = Hs.idx;
   updatePageIndicator();
+  updateIndexButton();
   syncRuler();
   toast('Página eliminada', { label: 'Deshacer', run: function () { if (Hs.idx === at) undo(); } });
 }
@@ -2304,45 +2370,62 @@ async function importImage(file) {
     histStep();
   } catch (e) { toast('No se pudo leer esa imagen'); }
 }
-async function importPdf(file) {
+/* Importa uno o varios PDF. Cada uno entra como un bloque de páginas, uno detrás de otro, y queda anotado en el índice. */
+async function importPdfFiles(files) {
+  files = (files || []).filter(Boolean);
+  if (!files.length) return;
   showBusy('Importando PDF…');
-  try {
-    var buf = await file.arrayBuffer();
-    var lib = await getPdfjs();
-    var doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
-    if (doc.numPages > 300) throw new Error('Este PDF tiene demasiadas páginas (máximo 300).');
-    var blobId = await putBlob(buf, 'application/pdf');
-    pdfDocCache.set(blobId, Promise.resolve(doc));
-    var pages = [];
-    for (var i = 1; i <= doc.numPages; i++) {
-      setBusy('Importando PDF… página ' + i + ' de ' + doc.numPages);
-      var pg = await doc.getPage(i);
-      var vp = pg.getViewport({ scale: 1 });
-      pages.push(newPage('liso', vp.width, vp.height, { kind: 'pdf', blob: blobId, idx: i - 1, rot: pg.rotate || 0 }));
-    }
-    var cur = curPage();
-    var idx = cur ? S.ctrls.indexOf(cur) + 1 : S.ctrls.length;
-    var lone = S.ctrls.length === 1 && !S.ctrls[0].data.items.length && !S.ctrls[0].data.bg;
-    if (lone) { S.nb.pages = []; S.ctrls.forEach(function (cc) { cc.el.remove(); }); S.ctrls = []; idx = 0; }
-    deselect();
-    histBoundary();
-    pages.forEach(function (p, k) {
-      S.nb.pages.splice(idx + k, 0, p);
-      var c = buildPage(p);
-      S.ctrls.splice(idx + k, 0, c);
-      pagesEl.insertBefore(c.el, pagesEl.children[idx + k] || null);
-    });
-    layoutPages();
-    markDirty();
-    histStep();
-    closeModal();
-    S.ctrls[idx].el.scrollIntoView({ block: 'start' });
-    updatePageIndicator();
-    toast(doc.numPages + (doc.numPages === 1 ? ' página importada' : ' páginas importadas'));
-  } catch (e) {
-    closeModal();
-    toast(e && e.message ? e.message : 'No se pudo abrir ese PDF');
+  var at = null, first = null, ok = 0, pagesTotal = 0, failed = [];
+  for (var k = 0; k < files.length; k++) {
+    try {
+      var r = await importPdfOne(files[k], at, files.length > 1 ? 'PDF ' + (k + 1) + ' de ' + files.length + ' · ' : '');
+      if (first === null) first = r.first;
+      at = r.end; ok++; pagesTotal += r.pages;
+    } catch (e) { failed.push({ name: files[k].name || 'PDF', why: e && e.tooBig ? 'más de 300 páginas' : '' }); }
   }
+  closeModal();
+  updateIndexButton();
+  if (first !== null && S.ctrls[first]) { jumpToPage(S.ctrls[first]); updatePageIndicator(); }
+  if (files.length === 1) {
+    if (failed.length) toast(failed[0].why ? '«' + failed[0].name + '» tiene ' + failed[0].why + ' y no se puede importar' : 'No se pudo abrir «' + failed[0].name + '». ¿Es un PDF válido?');
+    else toast(pagesTotal + (pagesTotal === 1 ? ' página importada' : ' páginas importadas'));
+    return;
+  }
+  var msg = ok + (ok === 1 ? ' PDF importado' : ' PDF importados') + ' (' + plural(pagesTotal, 'página', 'páginas') + ')';
+  if (failed.length) msg += '. No se pudo abrir: ' + failed.map(function (f) { return f.name + (f.why ? ' (' + f.why + ')' : ''); }).join(', ');
+  toast(msg, ok ? { label: 'Ver índice', run: openIndex } : null);
+}
+async function importPdfOne(file, at, label) {
+  var buf = await file.arrayBuffer();
+  var lib = await getPdfjs();
+  var doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+  if (doc.numPages > 300) { var big = new Error('too many pages'); big.tooBig = true; throw big; }
+  var blobId = await putBlob(buf, 'application/pdf');
+  pdfDocCache.set(blobId, Promise.resolve(doc));
+  var pages = [];
+  for (var i = 1; i <= doc.numPages; i++) {
+    setBusy('Importando ' + label + 'PDF… página ' + i + ' de ' + doc.numPages);
+    var pg = await doc.getPage(i);
+    var vp = pg.getViewport({ scale: 1 });
+    pages.push(newPage('liso', vp.width, vp.height, { kind: 'pdf', blob: blobId, idx: i - 1, rot: pg.rotate || 0 }));
+  }
+  var cur = curPage();
+  var idx = at !== null ? at : (cur ? S.ctrls.indexOf(cur) + 1 : S.ctrls.length);
+  var lone = at === null && S.ctrls.length === 1 && !S.ctrls[0].data.items.length && !S.ctrls[0].data.bg && !(S.ctrls[0].data.ink || []).length;
+  if (lone) { S.nb.pages = []; S.ctrls.forEach(function (cc) { cc.el.remove(); }); S.ctrls = []; idx = 0; }
+  deselect();
+  histBoundary();
+  pages.forEach(function (p, k) {
+    S.nb.pages.splice(idx + k, 0, p);
+    var c = buildPage(p);
+    S.ctrls.splice(idx + k, 0, c);
+    pagesEl.insertBefore(c.el, pagesEl.children[idx + k] || null);
+  });
+  (S.nb.docs || (S.nb.docs = [])).push({ blob: blobId, name: docNameFromFile(file.name), file: String(file.name || '').slice(0, 255) });
+  layoutPages();
+  markDirty();
+  histStep();
+  return { first: idx, end: idx + pages.length, pages: pages.length };
 }
 
 /* ---------- Ajustes de letra (desplegable) ---------- */
@@ -2425,7 +2508,7 @@ function addMenu() {
   return h('div', { class: 'menu', role: 'menu' },
     mi('Caja de texto aquí', textBoxHere),
     mi('Imagen (PNG, JPG)…', async function () { var f = await pickFile('image/*'); if (f) importImage(f); }),
-    mi('PDF para escribir encima…', async function () { var f = await pickFile('application/pdf,.pdf'); if (f) importPdf(f); }),
+    mi('PDF para escribir encima…', async function () { var fs = await pickFile('application/pdf,.pdf', true); if (fs && fs.length) importPdfFiles(fs); }),
     mi('Página nueva', function () { addPage(); }));
 }
 function moreMenu() {
@@ -2974,6 +3057,113 @@ function updateUndoButtons() {
   var u = $('#btnUndo'), r = $('#btnRedo');
   if (u) u.disabled = !canUndo();
   if (r) r.disabled = !canRedo();
+}
+
+/* ===== Índice de PDFs =====
+   Cada PDF que se importa en un cuaderno se anota en nb.docs: [{blob, name, file}]. «blob» es el archivo guardado
+   (el mismo que usan sus páginas), «file» el nombre original y «name» el que se enseña en el índice, que se puede
+   cambiar. El orden y la posición salen siempre de las páginas, así que si se añaden, quitan o deshacen páginas el
+   índice se mantiene al día. Un PDF importado antes de que existiera el índice no tiene nombre: se llama «PDF 1», «PDF 2»… */
+function docNameFromFile(f) {
+  var n = String(f || '').replace(/^.*[\\\/]/, '').replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  return n || 'PDF';
+}
+function docEntries() {
+  var order = [], by = {};
+  if (!S.nb) return order;
+  S.nb.pages.forEach(function (p, i) {
+    if (!p.bg || !p.bg.blob) return;
+    var e = by[p.bg.blob];
+    if (!e) { e = by[p.bg.blob] = { blob: p.bg.blob, first: i, last: i, count: 0 }; order.push(e); }
+    e.count++; e.last = i;
+  });
+  order.forEach(function (e, k) {
+    var d = null;
+    (S.nb.docs || []).forEach(function (x) { if (x.blob === e.blob) d = x; });
+    e.name = d && d.name ? d.name : 'PDF ' + (k + 1);
+    e.file = d && d.file ? d.file : '';
+    e.named = !!d;
+  });
+  return order;
+}
+function updateIndexButton() {
+  var b = $('#btnIndex');
+  if (!b) return;
+  var has = !!(S.nb && docEntries().length);
+  b.hidden = !has;
+  if (!has && popEl && popAnchor === b) closePop();
+}
+function setDocName(blob, name, fallback) {
+  var d = null;
+  (S.nb.docs || (S.nb.docs = [])).forEach(function (x) { if (x.blob === blob) d = x; });
+  if (!d) { d = { blob: blob, name: '', file: '' }; S.nb.docs.push(d); }
+  name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  d.name = name || (d.file ? docNameFromFile(d.file) : fallback);
+  markDirty();
+}
+/* Lleva la hoja a la página pedida, dejándola justo debajo de la barra de arriba */
+function jumpToPage(c) {
+  var bar = $('.nbbar'), hb = bar ? bar.getBoundingClientRect().bottom : 0;
+  window.scrollTo({ top: Math.max(0, window.scrollY + c.el.getBoundingClientRect().top - hb - 10), behavior: 'auto' });
+  updatePageIndicator();
+}
+function openIndex() {
+  var b = $('#btnIndex');
+  if (b && !b.hidden) openPop(b, indexPanel());
+}
+function plainText(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function indexPanel() {
+  hideToast();
+  var entries = docEntries(), cur = curPage(), here = cur && cur.data.bg ? cur.data.bg.blob : null;
+  var box = h('div', { class: 'docindex' });
+  var title = h('h3', { class: 'label', text: entries.length === 1 ? 'Índice · 1 PDF' : 'Índice · ' + entries.length + ' PDF' });
+  var list = h('ul', { class: 'dlist' });
+  var q = '';
+  function render() {
+    list.replaceChildren();
+    var shown = 0;
+    entries.forEach(function (e) {
+      if (q && plainText(e.name).indexOf(q) < 0) return;
+      shown++;
+      var sub = 'Pág. ' + (e.first + 1) + ' · ' + plural(e.count, 'página', 'páginas');
+      var jump = h('button', { type: 'button', class: 'djump', 'data-blob': e.blob, 'aria-label': 'Ir a ' + e.name + ', ' + sub,
+        onclick: function () { closePop(); var c = S.ctrls[e.first]; if (c) jumpToPage(c); } },
+        h('span', { class: 'dn', text: e.name }), h('span', { class: 'ds', text: sub }));
+      var edit = h('button', { type: 'button', class: 'dedit', 'aria-label': 'Cambiar el nombre de ' + e.name, title: 'Cambiar nombre',
+        onclick: function () { closePop(); renameDocModal(e); } });
+      edit.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+      list.append(h('li', { class: 'drow' + (e.blob === here ? ' here' : ''), 'aria-current': e.blob === here ? 'true' : null }, jump, edit));
+    });
+    if (!shown) list.append(h('li', { class: 'dnone', text: 'Ningún PDF se llama así.' }));
+  }
+  box.append(title);
+  if (entries.length > 7) {
+    var f = h('input', { class: 'input dfilter', type: 'search', placeholder: 'Buscar un PDF…', 'aria-label': 'Buscar un PDF por nombre', autocomplete: 'off' });
+    f.addEventListener('input', function () { q = plainText(f.value.trim()); render(); });
+    box.append(f);
+  }
+  render();
+  box.append(list);
+  return box;
+}
+function renameDocModal(e) {
+  openModal(function (box, close) {
+    var input = h('input', { class: 'input', id: 'docName', type: 'text', maxlength: '200', 'aria-label': 'Nombre que se enseña en el índice' });
+    input.value = e.name;
+    function back() { close(); openIndex(); }
+    function save() { setDocName(e.blob, input.value, e.name); back(); }
+    input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); save(); } });
+    var orig = e.file ? docNameFromFile(e.file) : '';
+    var actions = h('div', { class: 'mactions' });
+    if (orig && orig !== e.name) actions.append(h('button', { type: 'button', class: 'btn', id: 'docRestore', onclick: function () { input.value = orig; save(); } }, 'Usar el nombre del archivo'));
+    actions.append(h('span', { class: 'grow' }), h('button', { type: 'button', class: 'btn', onclick: back }, 'Cancelar'), h('button', { type: 'button', class: 'btn solid', id: 'docSave', onclick: save }, 'Guardar'));
+    box.append(
+      h('h2', { class: 'mtitle', text: 'Nombre en el índice' }),
+      h('p', { class: 'mtext small', text: e.file ? 'Archivo original: ' + e.file : 'Este PDF se importó antes de que hubiera índice, por eso no se conoce el nombre del archivo.' }),
+      h('div', { class: 'field' }, h('span', { class: 'label', text: 'Nombre' }), input),
+      actions);
+    setTimeout(function () { try { input.focus(); input.select(); } catch (x) {} }, 40);
+  });
 }
 
 /* ===== Exportar a PDF con texto real ===== */
@@ -3639,6 +3829,13 @@ function cleanNotebook(raw, map, report) {
     nb.pages.push(page);
   });
   if (!nb.pages.length) nb.pages.push(newPage(nb.paper));
+  var seen = {};
+  nb.docs = [];
+  (Array.isArray(raw.docs) ? raw.docs : []).slice(0, 2000).forEach(function (d) {
+    if (!d || typeof d !== 'object' || typeof d.blob !== 'string' || !map[d.blob] || seen[map[d.blob]]) return;
+    seen[map[d.blob]] = 1;
+    nb.docs.push({ blob: map[d.blob], name: cleanStr(d.name, 'PDF', 200), file: typeof d.file === 'string' ? d.file.slice(0, 255) : '' });
+  });
   return nb;
 }
 
@@ -3894,7 +4091,7 @@ function wire() {
   });
   $('#btnBack').addEventListener('click', function () { location.hash = backHash(S.nb); });
   $('#nbTitle').addEventListener('click', function () { if (S.nb) editNotebookModal(S.nb); });
-  [['#btnAa', buildSettings], ['#btnAdd', addMenu], ['#btnMore', moreMenu]].forEach(function (pair) {
+  [['#btnIndex', indexPanel], ['#btnAa', buildSettings], ['#btnAdd', addMenu], ['#btnMore', moreMenu]].forEach(function (pair) {
     var btn = $(pair[0]);
     btn.addEventListener('click', function () {
       if (popToggle(btn)) return;
