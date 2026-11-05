@@ -889,6 +889,90 @@ div.cover { cursor: default; }
   * { transition: none !important; scroll-behavior: auto !important; }
 }
 
+/* ===== Modo Escritura: texto corrido a toda la hoja ===== */
+.pg .fl { position: absolute; inset: 0; pointer-events: none; }
+.pg .fl textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-weight: 400;
+  font-synthesis: none;
+  caret-color: var(--accent);
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: auto;
+  pointer-events: none;
+}
+.pages.flow .pg:not(.p-pdf) .fl textarea { pointer-events: auto; cursor: text; }
+.pages.flow .pg:not(.p-pdf) .tb, .pages.flow .pg:not(.p-pdf) .im { pointer-events: none; }
+.pages.flow .pg:not(.p-pdf) .tb.empty:not(.sel), .pages.flow .pg:not(.p-pdf) .tb.sel { outline: 0; }
+.pg .flhint {
+  position: absolute;
+  pointer-events: none;
+  color: var(--muted);
+  opacity: 0.55;
+  font: italic 400 calc(var(--u) * 11px)/1.2 -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap;
+}
+.pg .flhint[hidden], .pages:not(.flow) .pg .flhint { display: none; }
+.flchip {
+  position: absolute;
+  right: 6px;
+  z-index: 8;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 2px 8px var(--shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.flchip[hidden], .pages:not(.flow) .flchip { display: none; }
+.flchip:active { background: var(--hint-bg); }
+
+/* Globo de corrección */
+.flbub {
+  position: fixed;
+  z-index: 40;
+  width: min(94vw, 400px);
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 34px var(--shadow), 0 2px 6px var(--shadow);
+}
+.flbub .fltop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.flbub .fltitle { min-width: 0; flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 4px; }
+.flbub .flchips { width: 100%; }
+.flbub .flchips .btn { flex: 1; padding: 0 8px; min-height: 44px; }
+.flbub .flrow { display: flex; align-items: stretch; gap: 8px; }
+.flbub .flextra { flex-wrap: wrap; justify-content: space-between; }
+.flbub .flextra .btn { min-height: 44px; font-size: 14px; }
+.flbub .flinput { flex: 1; min-width: 0; min-height: 60px; font-size: 26px; padding: 4px 12px; }
+.flbub .flrow > .btn.solid { min-width: 78px; min-height: 60px; }
+.flbub .danger-text { color: var(--danger); border-color: transparent; background: transparent; }
+
 </style>
 </head>
 <body>
@@ -917,7 +1001,8 @@ div.cover { cursor: default; }
     <button type="button" class="nbtitle" id="nbTitle" aria-label="Editar nombre y portada"></button>
     <span class="pageind" id="pageInd" aria-live="polite"></span>
     <div class="modeseg seg" id="modeSeg" role="radiogroup" aria-label="Modo de escritura">
-      <button type="button" class="btn" role="radio" data-mode="text" aria-checked="true" title="Texto: tu letra se convierte en caligrafía">Texto</button>
+      <button type="button" class="btn" role="radio" data-mode="flow" aria-checked="true" title="Escritura: escribe en cualquier punto de la hoja y el texto se coloca solo">Escritura</button>
+      <button type="button" class="btn" role="radio" data-mode="text" aria-checked="false" title="Cajas: cada vez que apoyas el lápiz nace una caja de texto donde quieras">Cajas</button>
       <button type="button" class="btn" role="radio" data-mode="draw" aria-checked="false" title="Dibujo: el lápiz dibuja tal cual, sin convertir">Dibujo</button>
     </div>
     <div class="nbactions">
@@ -931,7 +1016,7 @@ div.cover { cursor: default; }
     <div class="inkbar" id="inkbar" hidden></div>
   </header>
   <div class="hint" id="nbHint">
-    <p>Con el Pencil, apoya donde quieras escribir y se crea una caja de texto ahí. Con el dedo te desplazas. Para dibujar, hacer cuentas o diagramas sin convertir tu letra, pasa a «Dibujo» arriba.</p>
+    <p>Escribe con el Pencil en cualquier punto de la hoja: tu letra se convierte en texto y se coloca sola en su línea. Usa el botón ↵ junto a la línea para saltar de línea, y toca una palabra con el Pencil para corregirla o añadir algo en medio. Con el dedo te desplazas. «Cajas» crea cajas de texto sueltas y «Dibujo» deja el trazo tal cual, sin convertir.</p>
     <button type="button" class="btn" id="hintOk">Entendido</button>
   </div>
   <main class="pages" id="pages"></main>
@@ -1376,13 +1461,10 @@ async function seedIfFirstRun() {
   lsx.set('lb2.seeded', '1');
   if (S.nbs.length) return;
   var nb = newNotebook({ name: 'Cuaderno de prueba', color: '#1D2B53', pattern: 'etiqueta', font: 'great-vibes', paper: 'rayado' });
-  nb.pages[0].items.push(
-    textItem(40, 54, 515, 40, 'Mi primer cuaderno'),
-    textItem(40, 112, 515, 26, 'Letras de distintos tamaños'),
-    textItem(40, 168, 515, 18, 'Apoya el Apple Pencil donde quieras escribir: se crea una caja de texto ahí. Cambia la letra y el tamaño en Aa.'),
-    textItem(40, 262, 515, 18, 'Con el dedo te desplazas por la página. Toca una imagen con el dedo para moverla, escalarla o girarla.'),
-    textItem(40, 356, 515, 14, 'Para dibujar o hacer cuentas sin convertir tu letra, pasa a «Dibujo» arriba. Esto es un ejemplo: bórralo con el botón Borrar de cada caja.', 'green')
-  );
+  nb.pages[0].flow = {
+    cont: false, font: 'dancing-script', n: 18, ls: alignedLs(18, 1.35, Infinity), ink: 'blue',
+    text: 'Mi primer cuaderno\n\nEscribe con el Apple Pencil en cualquier punto de la hoja: tu letra se convierte en texto y se coloca sola, en la línea que toca. Cambia la letra y el tamaño en Aa.\n\nPulsa el botón ↵ que aparece junto a la línea para saltar de línea.\n\nPara corregir una palabra o añadir una que falta, tócala con el Pencil: sale un globo donde escribes la correcta. No hace falta tacharla.\n\nPara dibujar o hacer cuentas sin convertir tu letra, pasa a «Dibujo» arriba. Esto es un ejemplo: bórralo cuando quieras.'
+  };
   await DB.put('nb', nb);
   S.nbs = [nb];
 }
@@ -1796,7 +1878,10 @@ async function flushSave() {
     var used = blobIdsOf(out);
     out.docs = out.docs.filter(function (d) { return used.indexOf(d.blob) >= 0; });
   }
-  out.pages.forEach(function (p) { p.items = p.items.filter(function (it) { return it.t !== 'text' || it.text.trim() !== ''; }); });
+  out.pages.forEach(function (p) {
+    p.items = p.items.filter(function (it) { return it.t !== 'text' || it.text.trim() !== ''; });
+    if (p.flow && !p.flow.text.trim()) delete p.flow;
+  });
   try { await DB.put('nb', out); }
   catch (e) { dirty = true; toast('No se pudo guardar. Puede que el iPad no tenga espacio.'); }
 }
@@ -1813,6 +1898,7 @@ function makeObserver() {
   }, { rootMargin: '1400px 0px' });
 }
 function buildAllPages() {
+  flowReset();
   S.ctrls = [];
   pagesEl.replaceChildren();
   makeObserver();
@@ -1830,9 +1916,9 @@ function showNotebook(nb) {
   buildAllPages();
   updateIndexButton();
   rulerReset();
-  setMode('text');
+  setMode(startMode());
   histReset();
-  $('#nbHint').hidden = lsx.get('lb2.hint') === '1';
+  $('#nbHint').hidden = lsx.get('lb5.hint') === '1';
   updatePageIndicator();
   window.scrollTo(0, 0);
 }
@@ -1852,6 +1938,7 @@ function rebuildPages() {
   syncRuler();
 }
 function closeNotebookView() {
+  flowReset();
   if (io) { io.disconnect(); io = null; }
   pagesEl.replaceChildren();
   var nb = S.nb, tried = S.openBlobs.concat(S.addedBlobs);
@@ -1883,6 +1970,7 @@ function buildPage(p) {
   c.ink = svgEl('svg', { class: 'ink', viewBox: '0 0 ' + p.w + ' ' + p.h, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
   c.inkEls = new Map();
   c.el.append(c.canvas || '', c.li, c.lt, c.ink);
+  buildFlow(c);
   p.items.forEach(function (it) { addItemEl(c, it); });
   (p.ink || []).forEach(function (st) { addStrokeEl(c, st); });
   attachPageEvents(c);
@@ -1899,7 +1987,7 @@ function layoutPages() {
     c.el.style.setProperty('--u', String(c.u));
     c.el.style.width = avail + 'px';
     c.el.style.height = (c.data.h * c.u) + 'px';
-    c.el.querySelectorAll('textarea').forEach(fitTa);
+    c.el.querySelectorAll('.tb textarea').forEach(fitTa);
     if (c.canvas) renderPdf(c);
   });
   closePopIfStale();
@@ -2000,6 +2088,8 @@ function setPagePaper(paper) {
   histBoundary();
   c.data.paper = paper;
   c.el.className = 'pg ' + paperClass(c.data);
+  flowApply(c);
+  if (c.fta) flowSchedule(c);
   markDirty();
   histStep();
 }
@@ -2291,6 +2381,7 @@ function attachPageEvents(c) {
     if (e.pointerType === 'touch') return; /* el dedo solo desplaza la página */
     if (e.button && e.button !== 0) return;
     if (S.mode === 'draw') { startInk(e, c); return; }
+    if (S.mode === 'flow' && c.fta) return; /* en Escritura la hoja entera es el campo de texto */
     if (e.target.closest('.tb, .h, button, .im.sel')) return;
     deselect();
     createAtPoint(c, e);
@@ -2411,7 +2502,7 @@ async function importPdfOne(file, at, label) {
   }
   var cur = curPage();
   var idx = at !== null ? at : (cur ? S.ctrls.indexOf(cur) + 1 : S.ctrls.length);
-  var lone = at === null && S.ctrls.length === 1 && !S.ctrls[0].data.items.length && !S.ctrls[0].data.bg && !(S.ctrls[0].data.ink || []).length;
+  var lone = at === null && S.ctrls.length === 1 && !S.ctrls[0].data.items.length && !S.ctrls[0].data.bg && !(S.ctrls[0].data.ink || []).length && !flowText(S.ctrls[0]).trim();
   if (lone) { S.nb.pages = []; S.ctrls.forEach(function (cc) { cc.el.remove(); }); S.ctrls = []; idx = 0; }
   deselect();
   histBoundary();
@@ -2439,16 +2530,36 @@ function restyleSelected() {
   var c = S.sel.c;
   styleText(c, c.els.get(t.id), t);
 }
+function flowTargetCtrl() {
+  if (S.mode !== 'flow') return null;
+  var c = curPage();
+  return c && c.fta ? c : null;
+}
+/* Cambia un ajuste del texto corrido de la hoja y, en papel rayado, mantiene el encaje de las líneas en las rayas */
+function flowChange(c, key, val) {
+  histBoundary();
+  var f = flowEnsure(c), snap = snapOn(c), aligned = snap && pitchAligned(f);
+  f[key] = val;
+  if (snap && (key === 'n' || key === 'ls' || key === 'font')) f.ls = alignedLs(f.n, f.ls, key === 'ls' ? 0.07 : (aligned ? Infinity : 0.07));
+  flowApply(c);
+  flowRefresh(c);
+  flowSchedule(c);
+  markDirty();
+  histStep();
+}
 function applySetting(key, val) {
   S.def[key] = val;
   saveDefaults();
+  var fc = flowTargetCtrl();
+  if (fc) { flowChange(fc, key, val); return flowStyleOf(fc.data); }
   var t = currentTextTarget();
   if (t) { changeText(S.sel.c, t, key, val); restyleSelected(); markDirty(); }
   return t;
 }
 function fmtLs(v) { return '×' + v.toFixed(2).replace('.', ','); }
 function buildSettings() {
-  var t = currentTextTarget(), cur = t || S.def;
+  var fc = flowTargetCtrl();
+  var t = fc ? flowStyleOf(fc.data) : currentTextTarget(), cur = t || S.def;
   var wrap = h('div', { class: 'settings', 'data-kind': 'settings' });
   var fonts = h('div', { class: 'fonts small', role: 'radiogroup', 'aria-label': 'Letra' });
   FONTS.forEach(function (f) {
@@ -2492,7 +2603,7 @@ function buildSettings() {
     h('div', { class: 'field' }, h('div', { class: 'row' }, h('span', { class: 'label', text: 'Interlineado' }), lsOut), ls),
     h('div', { class: 'field' }, h('span', { class: 'label', text: 'Tinta' }), inks),
     h('label', { class: 'check small' }, snapBox, h('span', { text: 'Encajar en las rayas (papel rayado)' })),
-    h('p', { class: 'note', text: t ? 'Se aplica a la caja seleccionada y a las nuevas.' : 'Se aplica a las cajas nuevas. Toca una caja para cambiar solo esa.' }));
+    h('p', { class: 'note', text: fc ? 'Se aplica al texto de esta hoja y a las hojas nuevas.' : t ? 'Se aplica a la caja seleccionada y a las nuevas.' : 'Se aplica a las cajas nuevas. Toca una caja para cambiar solo esa.' }));
   return wrap;
 }
 function syncSettings() {
@@ -2742,11 +2853,14 @@ function startErase(e, c) {
 }
 
 /* ---------- Interruptor Texto / Dibujo y barra de herramientas ---------- */
+function startMode() { return lsx.get('lb5.wm') === 'text' ? 'text' : 'flow'; }
 function setMode(mode) {
   /* el aviso de la barra de dibujo no debe mover la hoja que estás viendo */
   var anchor = pagesEl.firstElementChild, y0 = anchor ? anchor.getBoundingClientRect().top : 0;
   S.mode = mode;
   pagesEl.classList.toggle('draw', mode === 'draw');
+  pagesEl.classList.toggle('flow', mode === 'flow');
+  if (mode === 'flow' || mode === 'text') lsx.set('lb5.wm', mode);
   var view = $('#viewNb');
   if (view) view.setAttribute('data-mode', mode);
   document.querySelectorAll('#modeSeg [role="radio"]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-mode') === mode)); });
@@ -2754,12 +2868,14 @@ function setMode(mode) {
   if (bar) bar.hidden = mode !== 'draw';
   var aa = $('#btnAa');
   if (aa) aa.hidden = mode === 'draw';
-  if (mode === 'draw') {
+  if (mode === 'draw' || mode === 'flow') {
     closePop();
     deselect();
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
   }
+  if (mode !== 'flow') closeBubble();
   layoutPages();
+  flowChipUpdate();
   if (anchor) { var dy = anchor.getBoundingClientRect().top - y0; if (Math.abs(dy) > 1) window.scrollBy(0, dy); }
   syncRuler();
 }
@@ -2768,7 +2884,7 @@ function toggleMode(mode) {
   setMode(mode);
   if (mode === 'draw' && lsx.get('lb3.drawhint') !== '1') {
     lsx.set('lb3.drawhint', '1');
-    toast('Modo dibujo: el lápiz dibuja tal cual, sin convertir a texto. Vuelve a «Texto» para escribir.');
+    toast('Modo dibujo: el lápiz dibuja tal cual, sin convertir a texto. Vuelve a «Escritura» para escribir.');
   }
 }
 
@@ -2977,6 +3093,7 @@ function histState() {
   var pages = S.nb.pages.map(function (p) {
     var q = Object.assign({}, p);
     q.items = p.items.filter(function (it) { return it.t !== 'text' || it.text.trim() !== ''; });
+    if (q.flow && !q.flow.text.trim()) delete q.flow;
     var s = JSON.stringify(q);
     if (prev[p.id] === s) s = prev[p.id]; else added += s.length;
     return { id: p.id, s: s };
@@ -3166,6 +3283,468 @@ function renameDocModal(e) {
   });
 }
 
+/* ===== Escritura: texto corrido por hoja =====
+   Cada hoja que no es un PDF puede llevar un texto corrido: p.flow = {text, cont, font, n, ls, ink}.
+   En pantalla es un <textarea> que cubre toda la hoja (así Scribble convierte lo que escribes en cualquier punto),
+   con el mismo interlineado que las rayas. Al final del texto se añaden líneas en blanco ("relleno") para que haya
+   una línea bajo el lápiz en cualquier sitio de la hoja; el relleno no se guarda.
+   Si el texto no cabe, lo que sobra pasa solo a la hoja siguiente (cont = esa hoja continúa el párrafo de la anterior).
+   Para corregir o añadir una palabra se toca con el Pencil y sale un globo con un campo de escritura. */
+var FL_RIGHT = 40, FL_BOTTOM = 40, FL_IDLE = 450;
+var FL = { ta: null, c: null, chip: null, mir: null, bub: null, timer: 0, pend: null, caretRaf: 0, hideT: 0, pen: false, penT: 0, tap: null };
+
+function fpx(v) { return 'calc(var(--u) * ' + v.toFixed(3) + 'px)'; }
+
+/* ---------- Geometría y estilo ---------- */
+function flowStyleOf(p) {
+  var snap = S.snap && !p.bg && p.paper === 'rayado';
+  var f = p.flow, n = f ? f.n : S.def.n, ls = f ? f.ls : S.def.ls;
+  if (!f && snap) ls = alignedLs(n, ls, Infinity);
+  return { font: f ? f.font : S.def.font, n: n, ls: ls, ink: f ? f.ink : S.def.ink };
+}
+/* Caja del texto en pt: x, w (con el relleno PAD_X de las cajas), top = arriba del texto, lh = alto de línea, cap = líneas que caben */
+function flowGeom(p) {
+  var st = flowStyleOf(p), lh = st.n * st.ls;
+  var mx = p.paper === 'rayado' ? 72 : 48;
+  var x = mx - PAD_X, w = p.w - FL_RIGHT - x + PAD_X;
+  var y = p.paper === 'rayado' ? ruleBase(0) - firstBaseline(st) : 38 - PAD_Y;
+  var top = y + PAD_Y;
+  return { st: st, lh: lh, x: x, y: y, w: w, top: top, cap: Math.max(1, Math.floor((p.h - FL_BOTTOM - top) / lh + 1e-6)) };
+}
+/* Para exportar: el texto corrido como si fuera una caja de texto */
+function flowAsItem(p) {
+  var g = flowGeom(p);
+  return { t: 'text', x: g.x, y: g.y, w: g.w, n: p.flow.n, ls: p.flow.ls, font: p.flow.font, ink: p.flow.ink, text: p.flow.text };
+}
+function flowText(c) { return c.data.flow ? c.data.flow.text : ''; }
+function flowEnsure(c) {
+  var p = c.data;
+  if (!p.flow) { var st = flowStyleOf(p); p.flow = { text: '', cont: false, font: st.font, n: st.n, ls: st.ls, ink: st.ink }; }
+  return p.flow;
+}
+function flowPadStr(c) { return '\n'.repeat(flowGeom(c.data).cap); }
+
+function flowApply(c) {
+  var ta = c.fta;
+  if (!ta) return;
+  var g = flowGeom(c.data), f = fontById(g.st.font), p = c.data;
+  ta.style.fontFamily = '"' + f.family + '", cursive';
+  ta.style.fontSize = fpx(g.st.n * f.k);
+  ta.style.lineHeight = fpx(g.lh);
+  ta.style.color = inkHex(g.st.ink);
+  ta.style.padding = fpx(g.top) + ' ' + fpx(FL_RIGHT) + ' 0 ' + fpx(g.x + PAD_X);
+  if (c.fhint) {
+    c.fhint.style.left = fpx(g.x + PAD_X + 1);
+    c.fhint.style.top = fpx(g.top + Math.max(0, (g.lh - 15) / 2));
+  }
+}
+function flowHint(c) { if (c.fhint) c.fhint.hidden = !!flowText(c).trim(); }
+
+/* Pone en el campo el texto guardado más el relleno. Conserva el cursor si el campo lo tiene */
+function flowRefresh(c, caret) {
+  var ta = c.fta;
+  if (!ta) return;
+  var t = flowText(c), v = t + flowPadStr(c);
+  if (ta.value !== v) {
+    var sel = ta === document.activeElement ? ta.selectionStart : -1;
+    ta.value = v;
+    var pos = caret !== undefined ? caret : (sel >= 0 ? Math.min(sel, t.length) : -1);
+    if (pos >= 0) { try { ta.setSelectionRange(pos, pos); } catch (e) {} }
+  }
+  ta.scrollTop = 0;
+  flowHint(c);
+}
+function flowPadFix(c) {
+  var ta = c.fta;
+  if (!ta) return;
+  var cap = flowGeom(c.data).cap, v = ta.value, m = /\n*$/.exec(v)[0].length;
+  if (m === cap) return;
+  if (m < cap) ta.setRangeText('\n'.repeat(cap - m), v.length, v.length, 'preserve');
+  else ta.setRangeText('', v.length - (m - cap), v.length, 'preserve');
+  ta.scrollTop = 0;
+}
+
+/* ---------- Construcción de la capa de cada hoja ---------- */
+function buildFlow(c) {
+  var p = c.data;
+  if (p.bg) return;
+  var ta = h('textarea', { lang: 'es', spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off', autocomplete: 'off', 'aria-label': 'Texto de la hoja', 'data-flow': '1' });
+  var hint = h('div', { class: 'flhint', 'aria-hidden': 'true', text: 'Escribe aquí con el Pencil, donde quieras de la hoja' });
+  c.fl = h('div', { class: 'fl' }, hint, ta);
+  c.fta = ta; c.fhint = hint;
+  c.el.insertBefore(c.fl, c.lt);
+  flowApply(c);
+  flowRefresh(c);
+  ta.addEventListener('input', function () { flowInput(c); });
+  ta.addEventListener('focus', function () { clearTimeout(FL.hideT); FL.ta = ta; FL.c = c; flowChipUpdate(); });
+  ta.addEventListener('blur', function () {
+    clearTimeout(FL.hideT);
+    FL.hideT = setTimeout(function () { flowChipUpdate(); }, 260);
+  });
+  ta.addEventListener('scroll', function () { if (ta.scrollTop) ta.scrollTop = 0; });
+  ta.addEventListener('keyup', flowCaretSoon);
+  ta.addEventListener('click', flowCaretSoon);
+  ta.addEventListener('select', flowCaretSoon);
+  ta.addEventListener('selectionchange', flowCaretSoon);
+  ta.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'pen') { FL.tap = null; return; }
+    FL.pen = true; FL.penT = Date.now();
+    FL.tap = { x: e.clientX, y: e.clientY, t: Date.now() };
+  });
+  ta.addEventListener('pointermove', function (e) { if (e.pointerType === 'pen') FL.penT = Date.now(); });
+  ta.addEventListener('pointerup', function (e) {
+    var t = FL.tap;
+    FL.pen = false; FL.tap = null;
+    if (t && e.pointerType === 'pen' && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 6 && Date.now() - t.t < 450) flowTapAt(c, e.clientX, e.clientY);
+  });
+  ta.addEventListener('pointercancel', function () { FL.pen = false; FL.tap = null; });
+  ta.addEventListener('dblclick', function (e) { flowTapAt(c, e.clientX, e.clientY); });
+}
+function flowReset() {
+  clearTimeout(FL.timer); clearTimeout(FL.hideT);
+  FL.timer = 0; FL.pend = null; FL.ta = null; FL.c = null; FL.pen = false; FL.tap = null;
+  closeBubble();
+  if (FL.chip) FL.chip.hidden = true;
+}
+
+/* ---------- Lo que escribes ---------- */
+function flowInput(c) {
+  var ta = c.fta, p = c.data, text = ta.value.replace(/\s+$/, '');
+  if (!p.flow) {
+    if (!text) { flowHint(c); return; }
+    flowEnsure(c);
+  }
+  p.flow.text = text;
+  flowHint(c);
+  markDirty();
+  flowSchedule(c);
+  flowCaretSoon();
+}
+function flowSchedule(c) {
+  FL.pend = c;
+  clearTimeout(FL.timer);
+  FL.timer = setTimeout(flowIdle, FL_IDLE);
+}
+function flowPenBusy() { return FL.pen && Date.now() - FL.penT < 1500; }
+function flowIdle() {
+  FL.timer = 0;
+  var c = FL.pend;
+  if (!S.nb || !c) return;
+  var i = S.ctrls.indexOf(c);
+  if (i < 0) return;
+  if (flowPenBusy()) { FL.timer = setTimeout(flowIdle, 300); return; }
+  flowRebalance(i);
+  flowPadFix(c);
+}
+
+/* ---------- Medir con una copia invisible del campo ---------- */
+function flowMeasure(ta) {
+  var m = FL.mir;
+  if (!m) { m = FL.mir = h('div', { 'aria-hidden': 'true' }); document.body.append(m); }
+  var cs = getComputedStyle(ta);
+  m.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;margin:0;border:0;white-space:pre-wrap;overflow-wrap:break-word;' +
+    'width:' + ta.clientWidth + 'px;padding:0 ' + cs.paddingRight + ' 0 ' + cs.paddingLeft + ';font-family:' + cs.fontFamily + ';font-size:' + cs.fontSize +
+    ';line-height:' + cs.lineHeight + ';font-weight:400;letter-spacing:' + cs.letterSpacing + ';';
+  return { el: m, lh: parseFloat(cs.lineHeight) || 30, padTop: parseFloat(cs.paddingTop) || 0 };
+}
+function flowLines(m, text) {
+  m.el.textContent = text + '​';
+  return Math.max(1, Math.round(m.el.offsetHeight / m.lh));
+}
+/* Índice del primer carácter que cae en la línea cap+1, o -1 si el texto cabe */
+function flowCut(m, text, cap) {
+  if (flowLines(m, text) <= cap) return -1;
+  var lo = 0, hi = text.length;
+  while (hi - lo > 1) {
+    var mid = (lo + hi) >> 1;
+    if (flowLines(m, text.slice(0, mid)) <= cap) lo = mid; else hi = mid;
+  }
+  var k = hi - 1;
+  /* el corte nunca parte una palabra: si cae dentro de una, se sube a su principio */
+  if (!/\s/.test(text.charAt(k))) {
+    var s = k;
+    while (s > 0 && !/\s/.test(text.charAt(s - 1))) s--;
+    if (s > 0) k = s;
+  }
+  return k;
+}
+
+/* ---------- Pasar a la hoja siguiente lo que no cabe (y traerlo de vuelta si sobra sitio) ---------- */
+function flowInsertAfter(i) {
+  var cur = S.ctrls[i], p = newPage(cur.data.paper);
+  S.nb.pages.splice(i + 1, 0, p);
+  var c = buildPage(p);
+  S.ctrls.splice(i + 1, 0, c);
+  pagesEl.insertBefore(c.el, pagesEl.children[i + 1] || null);
+  layoutPages();
+  return c;
+}
+function flowRebalanceOne(i) {
+  var c = S.ctrls[i], ta = c.fta;
+  if (!ta || !ta.clientWidth) return false;
+  var g = flowGeom(c.data), m = flowMeasure(ta), text = flowText(c);
+  var n = S.ctrls[i + 1];
+  var nf = n && n.fta && n.data.flow && n.data.flow.cont && n.data.flow.text.trim() ? n.data.flow : null;
+  var combined = nf ? (text ? text + ' ' : '') + nf.text.replace(/^\s+/, '') : text;
+  var cut = flowCut(m, combined, g.cap);
+  if (cut < 0) {
+    if (!nf) return false;
+    flowEnsure(c).text = combined;
+    nf.text = ''; nf.cont = false;
+    flowRefresh(c); flowRefresh(n);
+    return true;
+  }
+  var head = combined.slice(0, cut).replace(/\s+$/, '');
+  var raw = combined.slice(cut), tail = raw.replace(/^\s+/, '');
+  var mid = !(combined.charAt(cut) === '\n' || combined.charAt(cut - 1) === '\n');
+  var caretMove = null;
+  if (ta === document.activeElement && ta.selectionStart > head.length) {
+    caretMove = clamp(ta.selectionStart - cut - (raw.length - tail.length), 0, tail.length);
+  }
+  if (!tail) {
+    flowEnsure(c).text = head;
+    flowRefresh(c);
+    if (nf) { nf.text = ''; nf.cont = false; flowRefresh(n); return true; }
+    return false;
+  }
+  var target;
+  if (nf) target = n;
+  else if (n && n.fta && !(n.data.flow && n.data.flow.text.trim())) target = n;
+  else target = flowInsertAfter(i);
+  var tf = flowEnsure(target);
+  tf.text = tail; tf.cont = mid;
+  flowEnsure(c).text = head;
+  flowRefresh(c, caretMove === null ? undefined : head.length);
+  flowRefresh(target);
+  if (caretMove !== null) flowFocus(target, caretMove);
+  return true;
+}
+function flowRebalance(i) {
+  var moved = false;
+  for (var g = 0; g < 80 && i < S.ctrls.length; g++, i++) {
+    if (!S.ctrls[i].fta) break;
+    if (!flowRebalanceOne(i)) break;
+    moved = true;
+  }
+  if (moved) { markDirty(); updateIndexButton(); updatePageIndicator(); }
+}
+function flowFocus(c, off) {
+  var ta = c.fta;
+  try { ta.focus({ preventScroll: true }); ta.setSelectionRange(off, off); } catch (e) {}
+  flowChipUpdate();
+  var pos = flowCaretPos(ta);
+  if (!pos) return;
+  var bar = $('.nbbar'), top0 = bar ? bar.getBoundingClientRect().bottom + 20 : 20;
+  var y = c.el.getBoundingClientRect().top + pos.top + pos.lh;
+  if (y > window.innerHeight - 110) window.scrollBy(0, y - (window.innerHeight - 170));
+  else if (y - pos.lh < top0) window.scrollBy(0, y - pos.lh - top0);
+}
+
+/* ---------- Botón ↵ junto a la línea que escribes ---------- */
+function flowCaretPos(ta) {
+  if (!ta.clientWidth) return null;
+  var m = flowMeasure(ta);
+  var mark = h('span', { text: '​' });
+  m.el.replaceChildren(document.createTextNode(ta.value.slice(0, ta.selectionStart)), mark);
+  var line = Math.floor(mark.offsetTop / m.lh);
+  return { top: m.padTop + line * m.lh, lh: m.lh };
+}
+function flowCaretSoon() {
+  if (FL.caretRaf) return;
+  FL.caretRaf = requestAnimationFrame(function () { FL.caretRaf = 0; flowChipUpdate(); });
+}
+function flowChip() {
+  if (!FL.chip) {
+    var b = h('button', { type: 'button', class: 'flchip', 'aria-label': 'Salto de línea', title: 'Salto de línea', hidden: true });
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6a3 3 0 0 1-3 3H5"/><path d="M9 9l-4 5 4 5"/></svg>';
+    b.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); });
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); flowNewline(); });
+    FL.chip = b;
+  }
+  return FL.chip;
+}
+function flowChipUpdate() {
+  var chip = flowChip(), ta = FL.ta, c = FL.c;
+  if (!S.nb || S.mode !== 'flow' || !ta || !c || document.activeElement !== ta || S.ctrls.indexOf(c) < 0) { chip.hidden = true; return; }
+  var pos = flowCaretPos(ta);
+  if (!pos) { chip.hidden = true; return; }
+  if (chip.parentNode !== c.el) c.el.append(chip);
+  chip.style.top = (pos.top + pos.lh / 2 - 24) + 'px';
+  chip.hidden = false;
+}
+function flowNewline() {
+  var ta = FL.ta;
+  if (!ta) return;
+  if (document.activeElement !== ta) { try { ta.focus({ preventScroll: true }); } catch (e) {} }
+  ta.setRangeText('\n', ta.selectionStart, ta.selectionEnd, 'end');
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  flowCaretSoon();
+}
+
+/* ---------- Globo de corrección ---------- */
+function flowHit(c, cx, cy) {
+  var ta = c.fta, text = ta.value;
+  if (!text.trim() || !ta.clientWidth) return null;
+  var m = flowMeasure(ta), tr = ta.getBoundingClientRect();
+  m.el.replaceChildren();
+  var re = /\S+/g, mt, last = 0, toks = [];
+  while ((mt = re.exec(text))) {
+    if (mt.index > last) m.el.append(document.createTextNode(text.slice(last, mt.index)));
+    var s = h('span', { text: mt[0] });
+    m.el.append(s);
+    toks.push({ s: mt.index, e: mt.index + mt[0].length, el: s });
+    last = mt.index + mt[0].length;
+  }
+  var mr = m.el.getBoundingClientRect();
+  toks.forEach(function (t) {
+    t.rects = Array.prototype.map.call(t.el.getClientRects(), function (r) {
+      var mid = tr.top + (r.top - mr.top) + m.padTop + r.height / 2;
+      return { l: tr.left + (r.left - mr.left), r: tr.left + (r.right - mr.left), t: mid - m.lh / 2, b: mid + m.lh / 2, mid: mid };
+    });
+    t.word = text.slice(t.s, t.e);
+  });
+  var best = null, bestD = 1e9;
+  toks.forEach(function (t) {
+    t.rects.forEach(function (r) {
+      if (cx >= r.l - 2 && cx <= r.r + 2 && cy >= r.t && cy <= r.b) {
+        var d = Math.abs(cx - (r.l + r.r) / 2);
+        if (d < bestD) { bestD = d; best = { t: t, r: r }; }
+      }
+    });
+  });
+  if (best) {
+    var tk = best.t, mm = /^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u.exec(tk.word);
+    var cs = tk.s + mm[1].length, ce = cs + mm[2].length;
+    if (!mm[2]) { cs = tk.s; ce = tk.e; }
+    return { kind: 'word', s: tk.s, e: tk.e, cs: cs, ce: ce, word: text.slice(cs, ce), rect: best.r };
+  }
+  /* hueco entre palabras (o justo al final de una línea con texto) */
+  var online = [];
+  toks.forEach(function (t) { t.rects.forEach(function (r) { if (Math.abs(cy - r.mid) <= m.lh / 2) online.push({ t: t, r: r }); }); });
+  if (!online.length) return null;
+  online.sort(function (a, b) { return a.r.l - b.r.l; });
+  var A = null, B = null;
+  online.forEach(function (o) { if (o.r.r <= cx) A = o; });
+  for (var k = 0; k < online.length; k++) if (online[k].r.l >= cx) { B = online[k]; break; }
+  if (A && B) return { kind: 'gap', at: B.t.s, lead: false, left: A.t.word, right: B.t.word, rect: { l: cx - 2, r: cx + 2, t: B.r.t, b: B.r.b } };
+  if (A && cx - A.r.r <= 48) return { kind: 'gap', at: A.t.e, lead: true, left: A.t.word, right: '', rect: { l: A.r.r, r: A.r.r + 4, t: A.r.t, b: A.r.b } };
+  if (B && B.r.l - cx <= 24) return { kind: 'gap', at: B.t.s, lead: false, left: '', right: B.t.word, rect: { l: B.r.l - 4, r: B.r.l, t: B.r.t, b: B.r.b } };
+  return null;
+}
+function flowTapAt(c, x, y) {
+  if (S.mode !== 'flow') return;
+  var hit = flowHit(c, x, y);
+  if (hit) flowBubble(c, hit);
+}
+function flowEdit(c, out, caret) {
+  var ta = c.fta;
+  histBoundary();
+  ta.value = out;
+  try { ta.setSelectionRange(caret, caret); } catch (e) {}
+  flowInput(c);
+  histStep();
+}
+function closeBubble() {
+  var b = FL.bub;
+  if (!b) return;
+  FL.bub = null;
+  document.removeEventListener('pointerdown', b.down, true);
+  window.removeEventListener('scroll', b.scroll);
+  window.removeEventListener('resize', b.resize);
+  b.el.remove();
+}
+function placeBubble(el, rect) {
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var bar = $('.nbbar'), top0 = bar ? bar.getBoundingClientRect().bottom + 8 : 8;
+  var bw = el.offsetWidth, bh = el.offsetHeight;
+  var left = clamp(rect.l + (rect.r - rect.l) / 2 - bw / 2, 8, Math.max(8, vw - bw - 8));
+  var top = rect.t - bh - 6;
+  if (top < top0) top = rect.b + 6;
+  if (top + bh > vh - 8) top = Math.max(top0, vh - bh - 8);
+  el.style.left = left + 'px';
+  el.style.top = top + 'px';
+}
+function flowBubble(c, hit) {
+  closeBubble();
+  var isWord = hit.kind === 'word', g = flowGeom(c.data);
+  var mode = isWord ? 'cambiar' : 'gap';
+  var title = isWord ? '«' + hit.word + '»' :
+    (hit.left && hit.right ? 'Entre «' + hit.left + '» y «' + hit.right + '»' : hit.left ? 'Después de «' + hit.left + '»' : 'Antes de «' + hit.right + '»');
+  var input = h('input', { class: 'input flinput', id: 'flInput', type: 'text', lang: 'es', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Escribe aquí' });
+  input.style.fontFamily = '"' + fontById(g.st.font).family + '", cursive';
+  input.style.color = inkHex(g.st.ink);
+  var chips = null, brk = h('button', { type: 'button', class: 'btn', id: 'flBreak' });
+  function label() {
+    input.placeholder = mode === 'cambiar' ? 'Escribe la palabra correcta' : 'Escribe lo que falta';
+    brk.textContent = mode === 'antes' ? '↵ Salto de línea antes' : mode === 'gap' ? '↵ Salto de línea aquí' : '↵ Salto de línea después';
+    if (chips) chips.querySelectorAll('[role="radio"]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-fm') === mode)); });
+  }
+  if (isWord) {
+    chips = h('div', { class: 'seg flchips', role: 'radiogroup', 'aria-label': 'Qué hacer con la palabra' });
+    [['cambiar', 'Cambiar'], ['antes', '+ Añadir antes'], ['despues', '+ Añadir después']].forEach(function (x) {
+      chips.append(h('button', { type: 'button', class: 'btn', role: 'radio', 'data-fm': x[0], text: x[1], onclick: function () { mode = x[0]; label(); } }));
+    });
+  }
+  function apply() {
+    var s = input.value.replace(/\s+/g, ' ').trim();
+    if (!s) { closeBubble(); return; }
+    var v = c.fta.value, out, caret;
+    if (mode === 'cambiar') { out = v.slice(0, hit.cs) + s + v.slice(hit.ce); caret = hit.cs + s.length; }
+    else if (mode === 'antes') { out = v.slice(0, hit.s) + s + ' ' + v.slice(hit.s); caret = hit.s + s.length + 1; }
+    else if (mode === 'despues') { out = v.slice(0, hit.ce) + ' ' + s + v.slice(hit.ce); caret = hit.ce + 1 + s.length; }
+    else if (hit.lead) { out = v.slice(0, hit.at) + ' ' + s + v.slice(hit.at); caret = hit.at + 1 + s.length; }
+    else { out = v.slice(0, hit.at) + s + ' ' + v.slice(hit.at); caret = hit.at + s.length + 1; }
+    closeBubble();
+    flowEdit(c, out, caret);
+  }
+  function lineBreak() {
+    var v = c.fta.value, out, caret, at;
+    if (mode === 'antes' || (mode === 'gap' && !hit.lead)) {
+      at = mode === 'antes' ? hit.s : hit.at;
+      var before = v.slice(0, at).replace(/[ \t]+$/, '');
+      out = before + '\n' + v.slice(at); caret = before.length + 1;
+    } else {
+      at = mode === 'gap' ? hit.at : hit.e;
+      out = v.slice(0, at) + '\n' + v.slice(at).replace(/^[ \t]/, ''); caret = at + 1;
+    }
+    closeBubble();
+    flowEdit(c, out, caret);
+  }
+  function remove() {
+    var v = c.fta.value, a = hit.s, e = hit.e;
+    if (v.charAt(e) === ' ') e++; else if (a > 0 && v.charAt(a - 1) === ' ') a--;
+    closeBubble();
+    flowEdit(c, v.slice(0, a) + v.slice(e), a);
+  }
+  var ok = h('button', { type: 'button', class: 'btn solid', id: 'flOk', onclick: apply }, 'Listo');
+  var del = isWord ? h('button', { type: 'button', class: 'btn danger-text', id: 'flDel', onclick: remove }, 'Quitar palabra') : null;
+  var x = h('button', { type: 'button', class: 'btn icon', 'aria-label': 'Cerrar', title: 'Cerrar', onclick: closeBubble }, '✕');
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); apply(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeBubble(); }
+  });
+  var el = h('div', { class: 'flbub', role: 'dialog', 'aria-label': 'Corregir o añadir texto' },
+    h('div', { class: 'fltop' }, h('span', { class: 'fltitle', text: title }), x),
+    chips,
+    h('div', { class: 'flrow' }, input, ok),
+    h('div', { class: 'flrow flextra' }, brk, del));
+  brk.addEventListener('click', lineBreak);
+  document.body.append(el);
+  label();
+  var y0 = window.scrollY, w0 = window.innerWidth;
+  var b = FL.bub = {
+    el: el,
+    down: function (e) { if (!e.target.closest || !e.target.closest('.flbub')) closeBubble(); },
+    scroll: function () { if (Math.abs(window.scrollY - y0) > 140) closeBubble(); },
+    resize: function () { if (window.innerWidth !== w0) closeBubble(); }
+  };
+  document.addEventListener('pointerdown', b.down, true);
+  window.addEventListener('scroll', b.scroll, { passive: true });
+  window.addEventListener('resize', b.resize);
+  placeBubble(el, hit.rect);
+  if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) { try { input.focus({ preventScroll: true }); } catch (e) {} }
+}
+
 /* ===== Exportar a PDF con texto real ===== */
 function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
 
@@ -3216,7 +3795,7 @@ function exportFlow(nbId) {
       h('div', { class: 'coverask' },
         h('div', { class: 'miniwrap' }, makeCover(nbm, 'div')),
         h('div', { class: 'msgs' },
-          h('p', { class: 'mtext', text: plural(nbm.pages.length, 'página', 'páginas') + '. El texto de tus cajas queda como texto real: se puede buscar y seleccionar.' }),
+          h('p', { class: 'mtext', text: plural(nbm.pages.length, 'página', 'páginas') + '. El texto que escribes queda como texto real: se puede buscar y seleccionar.' }),
           h('label', { class: 'check' }, cov, h('span', { text: 'Incluir la portada como primera página' })))),
       h('div', { class: 'mactions' },
         h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar'),
@@ -3236,7 +3815,7 @@ async function runExportPdf(nbId, withCover) {
     var blob = await buildPdf(nb, setBusy, { cover: !!withCover });
     closeModal();
     fileReadyModal('PDF listo',
-      plural(nb.pages.length, 'página', 'páginas') + (withCover ? ' más la portada' : '') + '. El texto de tus cajas queda como texto real: se puede buscar y seleccionar.',
+      plural(nb.pages.length, 'página', 'páginas') + (withCover ? ' más la portada' : '') + '. El texto que escribes queda como texto real: se puede buscar y seleccionar.',
       blob, slug(nb.name) + '.pdf', 'btnSavePdf');
   } catch (e) {
     closeModal();
@@ -3472,7 +4051,9 @@ async function buildPdf(nb, progress, opts) {
         page = out.addPage([p.w, p.h]);
         drawPaper(page, p, PL);
       }
-      var items = p.items.filter(function (it) { return it.t === 'img'; }).concat(p.items.filter(function (it) { return it.t === 'text'; }));
+      var items = p.items.filter(function (it) { return it.t === 'img'; });
+      if (p.flow && !p.bg && p.flow.text && p.flow.text.trim()) items.push(flowAsItem(p));
+      items = items.concat(p.items.filter(function (it) { return it.t === 'text'; }));
       for (var ii = 0; ii < items.length; ii++) {
         var it = items[ii];
         if (it.t === 'img') {
@@ -3799,6 +4380,13 @@ function cleanNotebook(raw, map, report) {
       } else report.missing++;
     }
     var page = { id: cleanId(p.id) || uid(), w: cleanNum(p.w, A4W, 100, 5000), h: cleanNum(p.h, A4H, 100, 5000), paper: oneOf(PAPERS, p.paper, 'liso'), bg: bg, items: [] };
+    if (!bg && p.flow && typeof p.flow === 'object' && typeof p.flow.text === 'string' && p.flow.text.trim()) {
+      page.flow = {
+        text: p.flow.text.slice(0, 200000), cont: p.flow.cont === true, font: fontById(p.flow.font).id,
+        n: cleanNum(p.flow.n, 18, 4, 400), ls: cleanNum(p.flow.ls, 1.35, 0.8, 4),
+        ink: INKS.some(function (k) { return k[0] === p.flow.ink; }) ? p.flow.ink : 'blue'
+      };
+    }
     (Array.isArray(p.items) ? p.items : []).slice(0, 5000).forEach(function (it) {
       if (!it || typeof it !== 'object') return;
       var base = { id: cleanId(it.id) || uid(), x: cleanNum(it.x, 0, -5000, 5000), y: cleanNum(it.y, 0, -5000, 5000), w: cleanNum(it.w, 100, 4, 5000) };
@@ -4108,7 +4696,7 @@ function wire() {
     b.addEventListener('click', function () { toggleMode(b.getAttribute('data-mode')); });
   });
   buildInkbar();
-  $('#hintOk').addEventListener('click', function () { lsx.set('lb2.hint', '1'); $('#nbHint').hidden = true; layoutPages(); });
+  $('#hintOk').addEventListener('click', function () { lsx.set('lb5.hint', '1'); $('#nbHint').hidden = true; layoutPages(); });
 
   /* Cerrar menús al tocar fuera; quitar la selección al tocar con el dedo en un hueco de la página */
   var tapStart = null;
@@ -4123,7 +4711,7 @@ function wire() {
     tapStart = null;
   }, true);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closePop(); closeModal(); return; }
+    if (e.key === 'Escape') { closePop(); closeModal(); closeBubble(); return; }
     /* Ctrl/Cmd+Z en una caja de texto lo gestiona el propio campo; fuera de ella, la app */
     if ((e.metaKey || e.ctrlKey) && !e.altKey && S.nb && !(e.target && e.target.closest && e.target.closest('textarea, input'))) {
       var k = e.key.toLowerCase();

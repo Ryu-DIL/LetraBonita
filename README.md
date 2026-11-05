@@ -8,11 +8,11 @@ Cuadernos para el iPad donde escribes a mano con el Apple Pencil y tu letra se c
 
 - **Biblioteca de cuadernos.** Cada cuaderno tiene nombre, color, diseño de portada (liso, rayas, cuadros, etiqueta), letra del título e imagen opcional.
 - **Carpetas.** Agrupa cuadernos por asignatura o proyecto. Una carpeta es un nivel (no hay carpetas dentro de carpetas). Puedes crear, renombrar, cambiar el color y eliminar carpetas, y mover cuadernos entre ellas.
-- **Hoja libre.** Las páginas son A4. Escribes en cajas de texto que colocas donde quieras. Cada caja puede tener su propia letra, tamaño, interlineado y tinta.
-- **Texto o dibujo, con un botón.** El interruptor **Texto / Dibujo** de la barra superior cambia al instante entre escribir (el Pencil crea cajas y se convierte en caligrafía) y dibujar (el Pencil traza tal cual, sin convertir): diagramas, flechas, cuentas «a mano», multiplicaciones y divisiones de las de siempre.
+- **Escribir en toda la hoja.** En el modo **Escritura** (el de siempre al abrir) no hay cajas: escribes con el Pencil en cualquier punto de la hoja y el texto se coloca solo, en la línea que toca, con la letra elegida. Si la hoja se llena, el texto pasa a una hoja nueva sin que pierdas nada. Para saltar de línea hay un botón **↵** junto a la línea, y para corregir una palabra o meter algo que falta en medio basta **tocarla con el Pencil**: sale un globo donde escribes la palabra correcta, sin tachar nada (véase *Modo Escritura*).
+- **Tres modos con un interruptor.** **Escritura / Cajas / Dibujo**. *Cajas* es el funcionamiento anterior (el Pencil crea una caja de texto donde apoyas, útil para anotar sobre PDFs o colocar un texto suelto). *Dibujo* hace que el Pencil trace tal cual, sin convertir: diagramas, flechas, cuentas «a mano», multiplicaciones y divisiones de las de siempre.
 - **Rectas, elipses, círculos y regla.** En modo Dibujo hay herramientas de forma y una **regla** que se coloca y se gira, para trazar rectas a lo largo de su borde (véase *Modo Dibujo*).
 - **Deshacer y rehacer.** Botones ↶ ↷ arriba (y ⌘Z / ⌘⇧Z con teclado). Deshacen texto, trazos, borrados, movimientos, tamaños, imágenes y páginas.
-- **Encaje en las rayas.** En papel rayado las cajas se acomodan solas a las rayas (véase más abajo). Se puede apagar en *Aa*.
+- **Encaje en las rayas.** En papel rayado, el texto corrido se escribe sobre las rayas y las cajas se acomodan solas a ellas (véase más abajo). En las cajas se puede apagar en *Aa*.
 - **Letra bonita.** Usa Scribble de iPadOS para convertir lo que escribes con el Pencil en texto, mostrado con una fuente de caligrafía: Dancing Script, Caveat, Kalam, Great Vibes, Satisfy, Indie Flower, Patrick Hand o Homemade Apple.
 - **Papel.** Rayado, cuadros, **puntos** o liso, por página. El papel de las páginas nuevas se elige al crear o editar el cuaderno; el de una página concreta, en ⋯ › *Papel de esta página*.
 - **Imágenes.** Inserta PNG o JPG y muévelos, escálalos o gíralos dentro de la página.
@@ -25,22 +25,44 @@ Cuadernos para el iPad donde escribes a mano con el Apple Pencil y tu letra se c
 
 ## Cómo se usa
 
-### Con el Apple Pencil
+### Modo Escritura (el modo por defecto)
+Cada hoja (que no sea un PDF) es un único campo de texto del tamaño de la hoja. Todo lo que escribas en ella, con el Pencil, el teclado o el dedo, forma un texto corrido.
+
+| Quieres… | Cómo |
+|---|---|
+| **Escribir** | Pon el Pencil en cualquier punto de la hoja y escribe. Scribble convierte tu letra en texto y lo coloca donde toca. Si escribes en la línea 5 de una hoja vacía, el texto empieza en la línea 5. |
+| **Saltar de línea** | Cuando el cursor está en la hoja aparece un botón redondo **↵** en el margen derecho, a la altura de la línea donde estás. Púlsalo y el cursor baja a la línea siguiente. Con teclado, la tecla Intro hace lo mismo. Pulsándolo varias veces dejas líneas en blanco. |
+| **Corregir una palabra** | Toca la palabra con el Pencil (un toque corto, sin arrastrar). Sale un globo con el título «palabra», el campo para escribir la correcta y el botón **Listo**. Escribe con Pencil o con teclado y pulsa Intro o *Listo*. Los signos de puntuación pegados a la palabra se conservan. |
+| **Añadir una palabra que falta** | Toca una palabra y elige **+ Añadir antes** o **+ Añadir después**, o toca justo en el hueco entre dos palabras: el globo dice «Entre X y Y». Escribe lo que falta y *Listo*. |
+| **Quitar una palabra** | En el globo de la palabra, **Quitar palabra**. |
+| **Salto de línea en medio del texto** | En el globo, **↵ Salto de línea antes / aquí / después** parte el texto en ese punto. |
+| **Deshacer** | ↶ deshace de golpe cada corrección, y lo escrito en tandas. |
+| **Cerrar el globo sin cambiar nada** | La ✕, Escape, tocar fuera del globo, cambiar de modo o desplazarte lejos. |
+
+Además:
+- **Hojas que se llenan.** En cada hoja caben unas 26 líneas con la letra y el interlineado por defecto. Al llegar al final, el texto que sobra pasa solo a la hoja siguiente (si no existe, se crea una nueva) y el cursor te sigue. Si luego borras texto de una hoja, lo que había pasado de una hoja a otra *por desbordamiento* vuelve a subir y las hojas que sobran quedan vacías (puedes quitarlas en ⋯ › *Eliminar página*). Las hojas que tú has creado o que ya tenían texto propio no se tocan. Todo ello se deshace de una vez con ↶.
+- **Un estilo por hoja.** *Aa* cambia la letra, el tamaño, el interlineado y la tinta de **todo el texto de la hoja** que estás viendo, y de las hojas nuevas. El interlineado se ajusta a las rayas del papel rayado, y la primera línea queda sobre la primera raya.
+- **Con el dedo**, tocar la hoja pone el cursor y abre el teclado, como en cualquier campo de texto. El globo de corrección se abre con un toque corto del Pencil o con doble clic de ratón.
+- **Hojas con PDF de fondo.** No llevan texto corrido: en ellas el Pencil sigue creando cajas de texto donde apoyas, como en el modo *Cajas*, para escribir encima del PDF.
+- **Exportación.** El texto corrido sale en el PDF como texto real, en las mismas líneas que ves en pantalla y con la primera sobre la primera raya. Va también en las copias, en *Exportar cuaderno* y al duplicar.
+- **Qué se recuerda.** El último modo de texto que usaste (*Escritura* o *Cajas*) se recuerda para la próxima vez. *Dibujo* nunca: los cuadernos se abren siempre en modo de texto.
+
+### Con el Apple Pencil en modo Cajas
 | Gesto | Qué pasa |
 |---|---|
-| Apoyar el Pencil en la hoja (modo Texto) | Se crea una caja de texto justo ahí, con el tamaño de letra actual. No hay que dibujar ningún rectángulo: empiezas a escribir y Scribble convierte tu letra. |
+| Apoyar el Pencil en la hoja (modo Cajas, o en una hoja de PDF) | Se crea una caja de texto justo ahí, con el tamaño de letra actual. No hay que dibujar ningún rectángulo: empiezas a escribir y Scribble convierte tu letra. |
 | Escribir en la caja | Scribble convierte tu letra en texto. Corregir en medio de una palabra funciona con los gestos normales de Scribble. |
 | Tocar una caja | La selecciona. Aparece su barra: **Mover**, **A−**, **A+**, **Borrar** (con deshacer). El tirador de la derecha cambia el ancho. |
 | Dibujar (modo Dibujo) | Trazo libre con el color y el grosor elegidos. |
 | Goma (modo Dibujo) | Quita el trazo completo que toques. |
 
-El tamaño de la letra se cambia con **Aa** o con **A−/A+** de la caja. Las cajas vacías se eliminan solas al seleccionar otra cosa.
+El tamaño de la letra se cambia con **Aa** o con **A−/A+** de la caja. Las cajas vacías se eliminan solas al seleccionar otra cosa. El texto corrido del modo Escritura sigue visible en este modo, pero no recibe el Pencil: así las cajas no se mezclan con él.
 
 ### Modo Dibujo
 - Pulsa **Dibujo** en el interruptor de arriba. Aparece una barra con las herramientas **Lápiz, Recta, Elipse, Círculo y Goma**, el botón **Regla**, cinco colores y tres grosores. El botón *Aa* se esconde porque ahora no se escribe texto.
-- En este modo las cajas de texto y las imágenes no responden al toque, para que no se muevan sin querer mientras dibujas. Los trazos se ven por encima de todo.
+- En este modo el texto corrido, las cajas de texto y las imágenes no responden al toque, para que no se muevan sin querer mientras dibujas. Los trazos se ven por encima de todo.
 - El dedo sigue desplazando la página. El Pencil dibuja.
-- Pulsa **Texto** para volver a escribir. Cada cuaderno se abre en modo Texto.
+- Pulsa **Escritura** (o **Cajas**) para volver a escribir. Cada cuaderno se abre en el último modo de texto que usaste.
 - Cada trazo se deshace por separado. Los dibujos se guardan en el cuaderno, van en las copias de seguridad y en el PDF.
 
 #### Rectas y formas
@@ -57,10 +79,11 @@ Mientras arrastras ves la forma en vivo, y se aplican el color y el grosor elegi
 - **Moverla:** arrástrala con el dedo (o el ratón) por el cuerpo.
 - **Girarla:** con las dos asas redondas de los extremos, o con **dos dedos** a la vez (también la desplaza). Muestra el ángulo y se imanta a múltiplos de 15° cuando estás a menos de 2,5°; entre medias queda libre.
 - **Dibujar con ella:** apoya el **Pencil** junto a un borde (hasta unos 7 mm) o sobre la propia regla y arrastra: el trazo sale recto, pegado por fuera de ese borde, y no pasa de los extremos de la regla. La herramienta **Recta** también se pega a la regla. Si empiezas lejos de ella, el trazo es libre; la elipse y el círculo no se ven afectados.
-- La regla es una ayuda de pantalla: no se guarda en el cuaderno ni sale en el PDF. Se oculta al pasar a *Texto* y reaparece donde estaba al volver a *Dibujo*.
+- La regla es una ayuda de pantalla: no se guarda en el cuaderno ni sale en el PDF. Se oculta al pasar a *Escritura* o *Cajas* y reaparece donde estaba al volver a *Dibujo*.
 - Con el ratón, el cuerpo de la regla la mueve; para dibujar con ella empieza el trazo justo fuera de su borde.
 
 ### Encaje en las rayas (papel rayado)
+En el modo Escritura el texto ya se escribe sobre las rayas, sin ajustes. Lo que sigue es para las **cajas**:
 - **Al crear:** la caja nace con su primera línea apoyada en la raya que queda justo debajo del Pencil.
 - **Al mover:** si sueltas la caja cerca de una raya, se acomoda a ella; si la dejas entre dos rayas, se queda donde la pongas.
 - **Al cambiar el tamaño o la letra:** el interlineado se ajusta para que cada salto de línea caiga sobre una raya (un múltiplo de la separación entre rayas) y la caja se queda sobre su raya. El deslizador de interlineado también se acerca a esos valores.
@@ -87,10 +110,10 @@ Mientras arrastras ves la forma en vivo, y se aplican el color y el grosor elegi
 - El menú ⋯ de arriba a la derecha ofrece **Importar cuaderno o copia…**, **Exportar todo en un .zip…** y, mientras no esté instalada, *Añadir a pantalla de inicio…*.
 
 ### Menús de la barra superior del cuaderno
-- **Aa:** letra, tamaño, interlineado y tinta. Se aplica a la caja seleccionada y a las cajas nuevas.
+- **Aa:** letra, tamaño, interlineado y tinta. En Escritura se aplica a todo el texto de la hoja que estás viendo y a las hojas nuevas; en Cajas, a la caja seleccionada y a las cajas nuevas.
 - **Índice:** lista de los PDFs del cuaderno, para saltar a uno o cambiarle el nombre (solo aparece si hay PDFs).
 - **+ Añadir:** caja de texto, imagen, PDF (uno o varios) para escribir encima o página nueva.
-- **Texto / Dibujo:** cambia entre escribir y dibujar.
+- **Escritura / Cajas / Dibujo:** cambia entre escribir en toda la hoja, escribir en cajas y dibujar.
 - **↶ ↷:** deshacer y rehacer.
 - **⋯:** papel de la página, exportar a PDF, exportar el cuaderno, nombre y portada, eliminar la página.
 - Toca el nombre del cuaderno para cambiar su nombre, portada y carpeta.
@@ -161,17 +184,21 @@ python3 -m http.server 8000
 - Cuadernos, carpetas, imágenes y PDFs importados se guardan en **IndexedDB** del navegador, en tu dispositivo. No se envía nada a ningún servidor.
 - Safari y la app añadida a la pantalla de inicio guardan los datos por separado. Lo que escribas en Safari no aparece en la app de inicio.
 - No hay sincronización entre dispositivos. La copia de seguridad es manual: *Exportar todo en un .zip*. Si borras los datos del sitio o eliminas la app, los cuadernos se pierden salvo que tengas una copia.
-- Los ajustes de letra y de avisos se guardan en `localStorage`.
+- Los ajustes de letra, el último modo de texto elegido y los avisos se guardan en `localStorage`.
 
 ## Limitaciones conocidas
 
-- La página no ve los trazos del Pencil en modo Texto: Scribble los convierte dentro de iPadOS y solo entrega el texto. Por eso el tamaño de la letra no se detecta al escribir y se elige con *Aa*.
-- La caja se crea al apoyar el Pencil, para que exista ya cuando empiezas a escribir. Que iPadOS convierta **el primer trazo** en esa caja recién creada depende de Scribble y solo se puede comprobar en un iPad. Si el primer trazo no se convirtiera, la caja queda creada en su sitio y basta con volver a escribir en ella.
+- La página no ve los trazos del Pencil al escribir: Scribble los convierte dentro de iPadOS y solo entrega el texto. Por eso el tamaño de la letra no se detecta al escribir y se elige con *Aa*.
+- **Modo Escritura: lo que no se ha podido probar en un iPad real.** Está probado en un navegador de escritorio con un iPad simulado, pero hay cuatro cosas que dependen de iPadOS y conviene comprobar: (1) que Scribble inserta el texto en el punto de la hoja donde escribes (se espera que elija la posición más cercana del campo, y la hoja tiene líneas en blanco de relleno para que haya dónde); (2) que un toque corto del Pencil llega a la página como toque de Pencil y abre el globo (con ratón o trackpad funciona el doble clic); (3) que Scribble funciona dentro del campo del globo; (4) que el botón ↵ y el globo se sienten cómodos con el Pencil.
+- En Escritura una hoja tiene **un solo estilo** de letra (el de *Aa*); no se puede tener tamaños distintos dentro de la misma hoja. Para eso están las cajas.
+- El texto corrido no se puede mover ni cambiar de márgenes: ocupa la hoja entre unos márgenes fijos (a la izquierda, tras la línea roja en papel rayado; unos 40 pt a la derecha y abajo).
+- Al girar el iPad o cambiar el tamaño de la ventana, el globo de corrección se cierra. El texto se reparte en líneas con medidas de la hoja, no de la pantalla, así que no debería cambiar; si en algún caso límite una palabra salta de línea, el reparto se corrige la próxima vez que escribes en esa hoja.
+- La caja (modo Cajas) se crea al apoyar el Pencil, para que exista ya cuando empiezas a escribir. Que iPadOS convierta **el primer trazo** en esa caja recién creada depende de Scribble y solo se puede comprobar en un iPad. Si el primer trazo no se convirtiera, la caja queda creada en su sitio y basta con volver a escribir en ella.
 - El modo Dibujo usa trazos de grosor fijo: de momento no usa la presión del Pencil, no hay selección de trazos y la goma borra el trazo completo (no solo un trozo). Una vez dibujado, un trazo o una forma no se puede mover ni redimensionar: se borra y se vuelve a hacer.
 - Las formas son de contorno (sin relleno). La regla es una sola, horizontal por defecto y de 16 cm de largo; no se puede cambiar su longitud. La regla y los gestos de dos dedos solo se han probado con eventos simulados en el ordenador, así que conviene comprobar en el iPad que el giro con dos dedos se siente natural.
 - Deshacer guarda hasta 120 pasos o unos 48 MB por sesión de cuaderno; al cerrar el cuaderno el historial se vacía.
 - El resultado es **texto en una fuente**, no tu trazo suavizado.
-- Las cajas se escriben en horizontal. Para escribir en otra dirección o hacer cuentas en columnas, usa el modo Dibujo.
+- El texto se escribe en horizontal. Para escribir en otra dirección o hacer cuentas en columnas, usa el modo Dibujo.
 - Las carpetas tienen un solo nivel.
 - Exportar a un archivo abre la hoja de compartir de iPadOS (*Guardar en Archivos*, AirDrop…). Si el iPad no ofrece compartir ese archivo, la app prueba con una descarga normal, que en la app instalada puede no funcionar; en ese caso, exporta desde Safari. Esto no se ha podido probar en un iPad real.
 - Para pasar los cuadernos de un dispositivo a otro no hay sincronización automática: se hace con un archivo.
