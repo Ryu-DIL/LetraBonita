@@ -524,6 +524,9 @@ div.cover { cursor: default; }
 .wbtn[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .inkbar .seg .btn { padding: 0 12px; }
 .rulerbtn { padding: 0 14px; }
+.selbtns { display: none; gap: 6px; flex-wrap: wrap; align-items: center; }
+#inkbar.selecting .selbtns { display: flex; }
+.selbtns .btn:disabled { opacity: .4; }
 .rulerbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .inkbar.erasing .swatch[aria-checked="true"] { box-shadow: none; }
 .inkbar.erasing .wbtn[aria-checked="true"] { border-color: var(--line); box-shadow: none; }
@@ -1445,8 +1448,30 @@ async function loadLibrary() {
   var res = await Promise.all([DB.all('nb'), DB.all('folder')]);
   S.nbs = res[0].sort(function (a, b) { return b.updated - a.updated; });
   S.folders = res[1].sort(function (a, b) { return (a.name || '').localeCompare(b.name || '', 'es'); });
+  S.folders.forEach(function (f) {                 /* carpeta madre inexistente o ciclo → raíz */
+    var g = 0, p = f.parent;
+    while (p && g++ < 50) { if (p === f.id || !folderById(p)) break; p = folderById(p).parent; }
+    if (f.parent && (p === f.id || !folderById(f.parent) || g >= 50)) f.parent = null;
+  });
   S.nbs.forEach(function (nb) { if (nb.folder && !folderById(nb.folder)) nb.folder = null; });
 }
+function childFolders(pid) { return S.folders.filter(function (f) { return (f.parent || null) === (pid || null); }); }
+function folderDescendants(id) {                   /* id y todas las carpetas que cuelgan de ella */
+  var out = [id], i = 0;
+  while (i < out.length) { childFolders(out[i++]).forEach(function (c) { out.push(c.id); }); }
+  return out;
+}
+function folderPathNames(id) {
+  var out = [], g = 0, f = folderById(id);
+  while (f && g++ < 50) { out.unshift(f.name); f = f.parent ? folderById(f.parent) : null; }
+  return out;
+}
+function flatFolders(excl, pid, d, acc) {          /* árbol aplanado [{f, d}] sin la carpeta excl ni lo que cuelga de ella */
+  acc = acc || []; d = d || 0;
+  childFolders(pid).forEach(function (f) { if (f.id === excl) return; acc.push({ f: f, d: d }); flatFolders(excl, f.id, d + 1, acc); });
+  return acc;
+}
+function indentLabel(d, name) { return (d ? '\u00A0\u00A0'.repeat(d) + '↳ ' : '') + name; }
 function folderById(id) {
   if (!id) return null;
   for (var i = 0; i < S.folders.length; i++) if (S.folders[i].id === id) return S.folders[i];
@@ -1473,24 +1498,27 @@ function renderLibrary() {
   var cur = S.folder ? folderById(S.folder) : null;
   var shelf = $('#shelf');
   shelf.replaceChildren();
-  $('#libTitle').textContent = cur ? cur.name : 'Letra Bonita';
+  $('#libTitle').textContent = cur ? folderPathNames(cur.id).join(' › ') : 'Letra Bonita';
   $('#btnUp').hidden = !cur;
-  $('#btnNewFolder').hidden = !!cur;
+  var upTo = cur && cur.parent ? folderById(cur.parent) : null;
+  $('#btnUp').textContent = '‹ ' + (upTo ? upTo.name : 'Cuadernos');
+  $('#btnNewFolder').hidden = false;
+  var subs = childFolders(cur ? cur.id : null);
   var here = nbsIn(cur ? cur.id : null);
   var newCard = h('button', { type: 'button', class: 'newcard', onclick: function () { editNotebookModal(null); } },
     h('span', { class: 'plus', 'aria-hidden': 'true', text: '+' }), h('span', { text: 'Nuevo cuaderno' }));
-  if (!cur && S.folders.length) {
+  if (subs.length) {
     shelf.append(
       h('h2', { class: 'sectl', text: 'Carpetas' }),
-      h('div', { class: 'grid' }, S.folders.map(folderCard)),
+      h('div', { class: 'grid' }, subs.map(folderCard)),
       h('h2', { class: 'sectl', text: 'Cuadernos' }));
   }
   shelf.append(h('div', { class: 'grid' }, newCard, here.map(nbCard)));
-  if (cur && !here.length) {
-    shelf.append(h('p', { class: 'empty', text: 'Esta carpeta está vacía. Crea un cuaderno aquí o mueve uno existente desde su menú ⋯ › Mover a carpeta.' }));
+  if (cur && !here.length && !subs.length) {
+    shelf.append(h('p', { class: 'empty', text: 'Esta carpeta está vacía. Crea un cuaderno o una carpeta aquí, o mueve uno existente desde su menú ⋯ › Mover a carpeta.' }));
   }
   var total = S.nbs.length;
-  if (cur) $('#libCount').textContent = here.length ? plural(here.length, 'cuaderno', 'cuadernos') : 'Sin cuadernos';
+  if (cur) $('#libCount').textContent = (here.length ? plural(here.length, 'cuaderno', 'cuadernos') : 'Sin cuadernos') + (subs.length ? ' · ' + plural(subs.length, 'carpeta', 'carpetas') : '');
   else {
     var t = total === 0 ? 'Aún no tienes cuadernos' : plural(total, 'cuaderno', 'cuadernos');
     if (S.folders.length) t += ' · ' + plural(S.folders.length, 'carpeta', 'carpetas');
@@ -1519,7 +1547,8 @@ function nbCard(nb) {
 }
 
 function folderCard(f) {
-  var kids = nbsIn(f.id);
+  var kids = nbsIn(f.id), ids = folderDescendants(f.id), nsub = childFolders(f.id).length;
+  var allKids = S.nbs.filter(function (nb) { return ids.indexOf(nb.folder) >= 0; }).length;
   var thumbs = h('span', { class: 'fthumbs', 'aria-hidden': 'true' });
   kids.slice(0, 3).forEach(function (nb, i) { thumbs.append(h('span', { class: 'mini m' + i, style: { '--c': nb.cover.color } })); });
   var open = h('button', {
@@ -1531,7 +1560,7 @@ function folderCard(f) {
   var more = moreButton(f.name, function () { return folderMenu(f); });
   return h('article', { class: 'fcard' },
     h('div', { class: 'covwrap' }, open, more),
-    h('div', { class: 'meta' }, h('strong', { text: f.name }), h('span', { text: plural(kids.length, 'cuaderno', 'cuadernos') })));
+    h('div', { class: 'meta' }, h('strong', { text: f.name }), h('span', { text: plural(allKids, 'cuaderno', 'cuadernos') + (nsub ? ' · ' + plural(nsub, 'carpeta', 'carpetas') : '') })));
 }
 
 function mi(label, fn, cls) {
@@ -1551,6 +1580,8 @@ function folderMenu(f) {
   return h('div', { class: 'menu', role: 'menu' },
     mi('Abrir', function () { location.hash = '#f-' + f.id; }),
     mi('Renombrar y color…', function () { folderModal(f); }),
+    mi('Nueva carpeta dentro…', function () { folderModal(null, null, f.id); }),
+    mi('Mover carpeta…', function () { moveFolderModal(f); }),
     mi('Exportar carpeta (.letrabonita)', function () { exportFolderFile(f.id); }),
     mi('Eliminar carpeta…', function () { deleteFolderModal(f); }, 'danger'));
 }
@@ -1563,6 +1594,7 @@ function libraryMenu() {
     items.push(
       mi('Exportar esta carpeta…', function () { exportFolderFile(cur.id); }),
       mi('Renombrar y color…', function () { folderModal(cur); }),
+      mi('Mover carpeta…', function () { moveFolderModal(cur); }),
       mi('Eliminar carpeta…', function () { deleteFolderModal(cur); }, 'danger'));
   }
   if (!ENV.standalone && !ENV.iframe) items.push(mi('Añadir a pantalla de inicio…', function () { installFlow(); }));
@@ -1577,7 +1609,7 @@ function colorPicker(current, onPick) {
   return colors;
 }
 
-function folderModal(f, after) {
+function folderModal(f, after, parentId) {
   var isNew = !f;
   var d = f ? { name: f.name, color: f.color } : { name: 'Carpeta ' + (S.folders.length + 1), color: COVER_COLORS[S.folders.length % COVER_COLORS.length] };
   openModal(function (box, close) {
@@ -1585,8 +1617,8 @@ function folderModal(f, after) {
     var colors = colorPicker(d.color, function (c) { d.color = c; });
     async function save() {
       var now = Date.now(), name = (input.value || '').trim() || 'Sin título';
-      var rec = isNew ? { id: uid(), name: name, color: d.color, created: now, updated: now }
-        : { id: f.id, name: name, color: d.color, created: f.created || now, updated: now };
+      var rec = isNew ? { id: uid(), name: name, color: d.color, parent: parentId || null, created: now, updated: now }
+        : { id: f.id, name: name, color: d.color, parent: f.parent || null, created: f.created || now, updated: now };
       close();
       await DB.put('folder', rec);
       await loadLibrary();
@@ -1609,40 +1641,69 @@ function folderModal(f, after) {
 }
 
 function deleteFolderModal(f) {
-  var kids = nbsIn(f.id);
+  var kids = nbsIn(f.id), subs = childFolders(f.id), ids = folderDescendants(f.id);
+  var allKids = S.nbs.filter(function (nb) { return ids.indexOf(nb.folder) >= 0; });
+  var up = f.parent || null, upF = up ? folderById(up) : null, dest = upF ? '«' + upF.name + '»' : 'la biblioteca';
   openModal(function (box, close) {
     var actions = h('div', { class: 'mactions stack' });
-    if (kids.length) {
+    if (kids.length || subs.length) {
       actions.append(
         h('button', { type: 'button', class: 'btn', id: 'fdKeep', onclick: async function () {
           close();
-          for (var i = 0; i < kids.length; i++) { var rec = await DB.get('nb', kids[i].id); if (rec) { rec.folder = null; await DB.put('nb', rec); } }
+          for (var i = 0; i < kids.length; i++) { var rec = await DB.get('nb', kids[i].id); if (rec) { rec.folder = up; await DB.put('nb', rec); } }
+          for (var j = 0; j < subs.length; j++) { var fr = await DB.get('folder', subs[j].id); if (fr) { fr.parent = up; await DB.put('folder', fr); } }
           await removeFolder(f);
-          toast('Carpeta eliminada. Sus cuadernos están ahora en la biblioteca.');
+          toast('Carpeta eliminada. Su contenido está ahora en ' + dest + '.');
         } }, 'Eliminar solo la carpeta'),
         h('button', { type: 'button', class: 'btn solid-danger', id: 'fdAll', onclick: async function () {
           close();
-          for (var i = 0; i < kids.length; i++) await purgeNotebook(kids[i]);
+          for (var i = 0; i < allKids.length; i++) await purgeNotebook(allKids[i]);
+          for (var j = 0; j < ids.length; j++) await DB.del('folder', ids[j]);
           await removeFolder(f);
-          toast('Carpeta y cuadernos eliminados');
-        } }, kids.length === 1 ? 'Eliminar la carpeta y su cuaderno' : 'Eliminar la carpeta y sus ' + kids.length + ' cuadernos'));
+          toast('Carpeta y contenido eliminados');
+        } }, 'Eliminar la carpeta y todo su contenido'));
     } else {
       actions.append(h('button', { type: 'button', class: 'btn solid-danger', id: 'fdAll', onclick: async function () { close(); await removeFolder(f); toast('Carpeta eliminada'); } }, 'Eliminar carpeta'));
     }
     actions.append(h('button', { type: 'button', class: 'btn', id: 'fdCancel', onclick: close }, 'Cancelar'));
     box.append(
       h('h2', { class: 'mtitle', text: '¿Eliminar la carpeta «' + f.name + '»?' }),
-      h('p', { class: 'mtext', text: kids.length
-        ? 'Contiene ' + plural(kids.length, 'cuaderno', 'cuadernos') + '. Puedes ' + (kids.length === 1 ? 'conservarlo (pasa a la biblioteca) o eliminarlo' : 'conservarlos (pasan a la biblioteca) o eliminarlos') + ' con la carpeta. Eliminar cuadernos no se puede deshacer.'
+      h('p', { class: 'mtext', text: (kids.length || subs.length)
+        ? 'Contiene ' + plural(allKids.length, 'cuaderno', 'cuadernos') + (ids.length > 1 ? ' y ' + plural(ids.length - 1, 'carpeta', 'carpetas') : '') + ' en total. Puedes conservar su contenido (pasa a ' + dest + ') o eliminarlo todo con la carpeta. Eliminar cuadernos no se puede deshacer.'
         : 'La carpeta está vacía.' }),
       actions);
   });
 }
 async function removeFolder(f) {
   await DB.del('folder', f.id);
-  if (S.folder === f.id) { S.folder = null; location.hash = '#lib'; return; }
+  if (S.folder === f.id) { S.folder = null; location.hash = f.parent && folderById(f.parent) ? '#f-' + f.parent : '#lib'; return; }
   await loadLibrary();
   renderLibrary();
+}
+function moveFolderModal(f) {
+  openModal(function (box, close) {
+    function row(label, pid, color) {
+      var isCur = (f.parent || null) === pid;
+      return h('button', { type: 'button', class: 'mi pick' + (isCur ? ' cur' : ''), 'data-to': pid || '', onclick: async function () {
+        close();
+        if (isCur) return;
+        var rec = await DB.get('folder', f.id);
+        if (!rec) return;
+        rec.parent = pid; rec.updated = Date.now();
+        await DB.put('folder', rec);
+        await loadLibrary(); renderLibrary();
+        toast('Carpeta movida');
+      } },
+        h('span', { class: 'sw', style: { background: color || 'transparent', borderColor: color ? 'transparent' : 'var(--line)' } }),
+        h('span', { class: 'grow', text: label }),
+        isCur ? h('span', { class: 'tick', text: '✓', 'aria-label': 'Ubicación actual' }) : null);
+    }
+    box.append(
+      h('h2', { class: 'mtitle', text: 'Mover la carpeta «' + f.name + '»' }),
+      h('div', { class: 'menu' }, row('Biblioteca (primer nivel)', null, null),
+        flatFolders(f.id).map(function (x) { return row(indentLabel(x.d, x.f.name), x.f.id, x.f.color); })),
+      h('div', { class: 'mactions' }, h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar')));
+  });
 }
 
 function moveNotebookModal(nb) {
@@ -1658,7 +1719,7 @@ function moveNotebookModal(nb) {
       h('h2', { class: 'mtitle', text: 'Mover «' + (nb.name || 'Sin título') + '»' }),
       h('div', { class: 'menu' },
         row('Biblioteca (sin carpeta)', null, null),
-        S.folders.map(function (f) { return row(f.name, f.id, f.color); }),
+        flatFolders().map(function (x) { return row(indentLabel(x.d, x.f.name), x.f.id, x.f.color); }),
         h('button', { type: 'button', class: 'mi pick', id: 'mvNew', onclick: function () { close(); folderModal(null, function (nf) { return moveNotebook(nb, nf.id); }); } },
           h('span', { class: 'sw plus', text: '+' }), h('span', { class: 'grow', text: 'Nueva carpeta…' }))),
       h('div', { class: 'mactions' }, h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar')));
@@ -1753,7 +1814,7 @@ function editNotebookModal(nb) {
     if (S.folders.length) {
       var sel = h('select', { class: 'input', id: 'nbFolder', 'aria-label': 'Carpeta' },
         h('option', { value: '', text: 'Sin carpeta' }),
-        S.folders.map(function (f) { return h('option', { value: f.id, text: f.name }); }));
+        flatFolders().map(function (x) { return h('option', { value: x.f.id, text: indentLabel(x.d, x.f.name) }); }));
       sel.value = d.folder || '';
       sel.addEventListener('change', function () { d.folder = sel.value || null; });
       folderField = h('div', { class: 'field' }, h('label', { class: 'label', for: 'nbFolder', text: 'Carpeta' }), sel);
@@ -2679,22 +2740,136 @@ function addStrokeEl(c, st) {
 }
 
 /* ---------- Formas y trazo libre ---------- */
-var TOOLS = [['pen', 'Lápiz'], ['line', 'Recta'], ['ellipse', 'Elipse'], ['circle', 'Círculo'], ['erase', 'Goma']];
+var TOOLS = [['select', 'Selección'], ['pen', 'Lápiz'], ['line', 'Recta'], ['ellipse', 'Elipse'], ['circle', 'Círculo'], ['erase', 'Goma']];
 var TOOL_HINTS = {
-  line: 'Recta: arrastra de un punto a otro. Cerca de horizontal, vertical o 45°, se endereza sola.',
+  select: 'Selección: rodea con el lápiz lo que quieras elegir (o toca un trazo). Arrastra dentro del recuadro para moverlo y usa Copiar, Cortar, Pegar o Eliminar. Para pegar en otra hoja, toca antes esa hoja con esta herramienta.',
+  line: 'Recta: arrastra de un punto a otro. Se engancha a los extremos de otras rectas y se endereza cerca de 30°, 45°, 60° y 90°.',
   ellipse: 'Elipse: arrastra de una esquina a la opuesta. Si queda casi redonda, se hace círculo.',
   circle: 'Círculo: apoya en el centro y arrastra hasta el borde.'
 };
 var SNAP_ANG = 2.5;                       /* grados de imán para rectas y regla */
 function dist2(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+var NICE_TOL = 3;                        /* grados de imán a 30/45/60/90… */
+var ENDP_R = 5, BODY_R = 3.5;            /* radio de enganche a otras rectas (≈ mm) */
+function niceAngle(ang) {                /* múltiplo de 30° o de 45° más cercano, o null */
+  var best = null, bd = NICE_TOL + 1e-9;
+  [30, 45].forEach(function (m) {
+    var k = Math.round(ang / m) * m, d = Math.abs(ang - k);
+    if (d < bd) { bd = d; best = k; }
+  });
+  return best;
+}
 function snapLine(a, q) {
   var dx = q[0] - a[0], dy = q[1] - a[1], len = Math.hypot(dx, dy);
   if (len < 12) return q;
-  var ang = Math.atan2(dy, dx) * 180 / Math.PI, near = Math.round(ang / 45) * 45;
-  if (Math.abs(ang - near) > SNAP_ANG) return q;
+  var near = niceAngle(Math.atan2(dy, dx) * 180 / Math.PI);
+  if (near === null) return q;
   var r = near * Math.PI / 180;
   return [round1(a[0] + Math.cos(r) * len), round1(a[1] + Math.sin(r) * len)];
 }
+function lineTargets(c) { return (c.data.ink || []).filter(function (s) { return s.p.length === 4; }); }
+/* Punto de otra recta cercano a q: primero sus extremos, luego su cuerpo */
+function snapToLines(c, q) {
+  var best = null, bd = ENDP_R, T = lineTargets(c);
+  T.forEach(function (s) {
+    for (var i = 0; i < 4; i += 2) {
+      var d = Math.hypot(q[0] - s.p[i], q[1] - s.p[i + 1]);
+      if (d < bd) { bd = d; best = [s.p[i], s.p[i + 1]]; }
+    }
+  });
+  if (best) return best;
+  bd = BODY_R;
+  T.forEach(function (s) {
+    var p = s.p, dx = p[2] - p[0], dy = p[3] - p[1], l2 = dx * dx + dy * dy;
+    if (!l2) return;
+    var t = clamp(((q[0] - p[0]) * dx + (q[1] - p[1]) * dy) / l2, 0, 1), x = p[0] + t * dx, y = p[1] + t * dy, d = Math.hypot(q[0] - x, q[1] - y);
+    if (d < bd) { bd = d; best = [round1(x), round1(y)]; }
+  });
+  return best;
+}
+
+/* ---------- Reconocer figuras a mano alzada (se activa manteniendo quieto el lápiz al final) ---------- */
+function resample(P, N) {
+  var Q = P.concat([P[0]]), cum = [0], i, out = [], j = 1;
+  for (i = 1; i < Q.length; i++) cum.push(cum[i - 1] + dist2(Q[i - 1], Q[i]));
+  var tot = cum[cum.length - 1];
+  for (var k = 0; k < N; k++) {
+    var t = tot * k / N;
+    while (j < cum.length - 1 && cum[j] < t) j++;
+    var f = (t - cum[j - 1]) / ((cum[j] - cum[j - 1]) || 1);
+    out.push([Q[j - 1][0] + f * (Q[j][0] - Q[j - 1][0]), Q[j - 1][1] + f * (Q[j][1] - Q[j - 1][1])]);
+  }
+  return out;
+}
+function dp(pts, eps) {
+  if (pts.length < 3) return pts.slice();
+  var a = pts[0], b = pts[pts.length - 1], md = 0, mi = 0;
+  for (var i = 1; i < pts.length - 1; i++) {
+    var d = segDist(pts[i][0], pts[i][1], a[0], a[1], b[0], b[1]);
+    if (d > md) { md = d; mi = i; }
+  }
+  if (md <= eps) return [a, b];
+  return dp(pts.slice(0, mi + 1), eps).slice(0, -1).concat(dp(pts.slice(mi), eps));
+}
+function polyVertices(C, eps) {
+  var far = 0, fd = 0;
+  for (var i = 1; i < C.length; i++) { var d = dist2(C[0], C[i]); if (d > fd) { fd = d; far = i; } }
+  var A = C.slice(0, far + 1), B = C.slice(far).concat([C[0]]);
+  return dp(A, eps).slice(0, -1).concat(dp(B, eps).slice(0, -1));
+}
+function polyPts(V) {                    /* vértices duplicados = esquinas vivas con el suavizado de strokePath */
+  var out = [];
+  V.concat([V[0]]).forEach(function (v) { out.push(round1(v[0]), round1(v[1]), round1(v[0]), round1(v[1])); });
+  return out;
+}
+function rectFromQuad(V) {
+  var ang = [];
+  for (var i = 0; i < 4; i++) {
+    var a = V[i], b = V[(i + 1) % 4], c = V[(i + 2) % 4];
+    var v1 = [a[0] - b[0], a[1] - b[1]], v2 = [c[0] - b[0], c[1] - b[1]];
+    ang.push(Math.acos(clamp((v1[0] * v2[0] + v1[1] * v2[1]) / ((Math.hypot(v1[0], v1[1]) * Math.hypot(v2[0], v2[1])) || 1), -1, 1)) * 180 / Math.PI);
+  }
+  if (ang.some(function (g) { return Math.abs(g - 90) > 18; })) return null;
+  var cx = (V[0][0] + V[1][0] + V[2][0] + V[3][0]) / 4, cy = (V[0][1] + V[1][1] + V[2][1] + V[3][1]) / 4;
+  var w = (dist2(V[0], V[1]) + dist2(V[2], V[3])) / 2, h = (dist2(V[1], V[2]) + dist2(V[3], V[0])) / 2;
+  if (Math.abs(w - h) < 0.12 * Math.max(w, h)) w = h = (w + h) / 2;
+  var th = Math.atan2(V[1][1] - V[0][1], V[1][0] - V[0][0]) * 180 / Math.PI, m = ((th % 90) + 90) % 90;
+  if (m < 10 || m > 80) th = Math.round(th / 90) * 90;
+  var r = th * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r), vx = -uy, vy = ux;
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (s) {
+    return [cx + s[0] * w / 2 * ux + s[1] * h / 2 * vx, cy + s[0] * w / 2 * uy + s[1] * h / 2 * vy];
+  });
+}
+/* p = puntos planos del trazo; devuelve puntos planos de la figura perfecta o null */
+function recognizeShape(p) {
+  var n = p.length / 2, P = [], i;
+  for (i = 0; i < n; i++) P.push([p[2 * i], p[2 * i + 1]]);
+  var L = 0;
+  for (i = 1; i < n; i++) L += dist2(P[i - 1], P[i]);
+  if (L < 25) return null;
+  var first = P[0], last = P[n - 1], gap = dist2(first, last);
+  if (gap > 0.18 * L) {                  /* abierto: solo si es una recta */
+    var dev = 0;
+    for (i = 1; i < n - 1; i++) dev = Math.max(dev, segDist(P[i][0], P[i][1], first[0], first[1], last[0], last[1]));
+    return dev > 0.06 * gap ? null : first.concat(snapLine(first, last));
+  }
+  var C = resample(P, 64), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  C.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+  var diag = Math.hypot(x1 - x0, y1 - y0);
+  if (diag < 15) return null;
+  var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, err = 0;
+  C.forEach(function (q) { err += Math.abs(Math.hypot((q[0] - cx) / rx, (q[1] - cy) / ry) - 1); });
+  if (err / C.length < 0.085) {          /* elipse (ejes horizontales) o círculo */
+    if (Math.abs(rx - ry) < 0.12 * Math.max(rx, ry)) { var r = (rx + ry) / 2; return ellipsePts(cx, cy, r, r); }
+    return ellipsePts(cx, cy, rx, ry);
+  }
+  var V = polyVertices(C, 0.07 * diag);
+  if (V.length === 3) return polyPts(V);
+  if (V.length === 4) return polyPts(rectFromQuad(V) || V);
+  return null;
+}
+
+
 /* Una elipse casi redonda (±7 %) se convierte en círculo */
 function snapEllipse(a, q) {
   var dx = q[0] - a[0], dy = q[1] - a[1], ax = Math.abs(dx), ay = Math.abs(dy), m = Math.max(ax, ay);
@@ -2717,6 +2892,7 @@ function startInk(e, c) {
   deselect();
   var pen = S.pen;
   if (pen.tool === 'erase') { startErase(e, c); return; }
+  if (pen.tool === 'select') { startSelect(e, c); return; }
   var tool = pen.tool, el = c.el, id = e.pointerId, pts = [], last = null;
   histBoundary();
   try { el.setPointerCapture(id); } catch (err) {}
@@ -2732,7 +2908,17 @@ function startInk(e, c) {
   var p0 = pos(e);
   /* con la regla puesta, un trazo que empieza pegado a su borde sale recto */
   var lock = (tool === 'pen' || tool === 'line') ? rulerLock(c, p0, pen.w) : null;
-  var a = lock ? lock.proj(p0) : p0;
+  var s0 = (!lock && tool === 'line') ? snapToLines(c, p0) : null;      /* inicio enganchado a otra recta */
+  var a = lock ? lock.proj(p0) : (s0 || p0);
+  var recognized = false, holdT = null;
+  function holdArm() {                   /* lápiz quieto 0,65 s al final del trazo libre: figura perfecta */
+    clearTimeout(holdT);
+    if (tool !== 'pen' || lock || pts.length < 32) return;
+    holdT = setTimeout(function () {
+      var perfect = recognizeShape(pts.slice());
+      if (perfect && perfect.length >= 4) { set(perfect); recognized = true; }
+    }, 650);
+  }
   function addFree(ev) {
     var q = pos(ev);
     if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.6) return false;
@@ -2743,7 +2929,19 @@ function startInk(e, c) {
   function update(ev) {
     var q = pos(ev), b;
     if (tool === 'line') {
-      b = lock ? lock.proj(q) : snapLine(a, q);
+      var e1 = lock ? null : snapToLines(c, q);
+      if (lock) b = lock.proj(q);
+      else if (e1) {                     /* final enganchado: si el inicio es libre, se mueve para dar un ángulo exacto */
+        b = e1;
+        if (!s0) {
+          var vx = p0[0] - b[0], vy = p0[1] - b[1], ln = Math.hypot(vx, vy);
+          var na = ln > 12 ? niceAngle(Math.atan2(vy, vx) * 180 / Math.PI) : null;
+          a = na === null ? p0 : [round1(b[0] + Math.cos(na * Math.PI / 180) * ln), round1(b[1] + Math.sin(na * Math.PI / 180) * ln)];
+        }
+      } else {
+        if (!s0) a = p0;
+        b = snapLine(a, q);
+      }
       set(dist2(a, b) < 0.6 ? a : a.concat(b));
     } else if (tool === 'ellipse') {
       b = snapEllipse(p0, q);
@@ -2758,11 +2956,12 @@ function startInk(e, c) {
   function mv(ev) {
     if (ev.pointerId !== id) return;
     if (tool === 'pen' && !lock) {
+      if (recognized) return;
       var evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : null;
       if (!evs || !evs.length) evs = [ev];
       var changed = false;
       for (var i = 0; i < evs.length; i++) if (addFree(evs[i])) changed = true;
-      if (changed) path.setAttribute('d', strokePath(pts));
+      if (changed) { path.setAttribute('d', strokePath(pts)); holdArm(); }
     } else if (tool === 'pen') {
       var b = lock.proj(pos(ev));
       set(dist2(a, b) < 0.6 ? a : a.concat(b));
@@ -2773,6 +2972,7 @@ function startInk(e, c) {
     el.removeEventListener('pointermove', mv);
     el.removeEventListener('pointerup', end);
     el.removeEventListener('pointercancel', end);
+    clearTimeout(holdT);
     if (!pts.length || (tool === 'line' && pts.length < 4)) { path.remove(); return; }
     (c.data.ink || (c.data.ink = [])).push(st);
     c.inkEls.set(st, path);
@@ -2782,6 +2982,180 @@ function startInk(e, c) {
   el.addEventListener('pointermove', mv);
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
+}
+
+/* ---------- Selección: lazo, mover, copiar, cortar, pegar y eliminar trazos ---------- */
+var SEL = { c: null, items: [], rect: null, last: null, clip: null, clipFrom: null, pn: 0 };
+function selValid() { return !!(SEL.c && SEL.c.el && SEL.c.el.isConnected && SEL.c.data && SEL.items.length); }
+function selBox(items) {
+  var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  items.forEach(function (st) {
+    var b = strokeBox(st), pad = st.w / 2 + 1;
+    x0 = Math.min(x0, b[0] - pad); y0 = Math.min(y0, b[1] - pad); x1 = Math.max(x1, b[2] + pad); y1 = Math.max(y1, b[3] + pad);
+  });
+  return [x0, y0, x1, y1];
+}
+function selDraw() {
+  if (SEL.rect) { SEL.rect.remove(); SEL.rect = null; }
+  if (SEL.c && SEL.items.length) {
+    var b = selBox(SEL.items);
+    SEL.rect = svgEl('rect', { x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1], fill: 'rgba(42,79,176,0.07)', stroke: '#2A4FB0',
+      'stroke-width': '0.5', 'stroke-dasharray': '3 2', 'pointer-events': 'none' });
+    SEL.c.ink.appendChild(SEL.rect);
+  }
+  syncSel();
+}
+function selClear() { SEL.items = []; SEL.c = null; selDraw(); }
+function syncSel() {
+  var bar = document.getElementById('inkbar');
+  if (!bar) return;
+  var has = selValid();
+  bar.querySelectorAll('[data-sel]').forEach(function (b) {
+    var k = b.getAttribute('data-sel');
+    b.disabled = k === 'paste' ? !SEL.clip : !has;
+  });
+}
+function inPoly(x, y, P) {
+  var inside = false;
+  for (var i = 0, j = P.length - 2; i < P.length; j = i, i += 2) {
+    var xi = P[i], yi = P[i + 1], xj = P[j], yj = P[j + 1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function strokeSamples(st) {
+  var p = st.p, out = [], i;
+  if (p.length === 4) { for (i = 0; i <= 4; i++) out.push([p[0] + (p[2] - p[0]) * i / 4, p[1] + (p[3] - p[1]) * i / 4]); return out; }
+  for (i = 0; i < p.length; i += 2) out.push([p[i], p[i + 1]]);
+  return out;
+}
+function startSelect(e, c) {
+  e.preventDefault();
+  var el = c.el, id = e.pointerId;
+  SEL.last = c;
+  try { el.setPointerCapture(id); } catch (err) {}
+  function pos(ev) { var r = el.getBoundingClientRect(); return [round1((ev.clientX - r.left) / c.u), round1((ev.clientY - r.top) / c.u)]; }
+  var p0 = pos(e);
+  if (SEL.c === c && selValid()) {
+    var b = selBox(SEL.items);
+    if (p0[0] >= b[0] - 3 && p0[0] <= b[2] + 3 && p0[1] >= b[1] - 3 && p0[1] <= b[3] + 3) { startSelMove(e, c, p0); return; }
+  }
+  selClear();
+  var P = [p0[0], p0[1]], len = 0;
+  var path = svgEl('path', { fill: 'rgba(42,79,176,0.08)', stroke: '#2A4FB0', 'stroke-width': '0.6', 'stroke-dasharray': '3 2', 'pointer-events': 'none' });
+  c.ink.appendChild(path);
+  function mv(ev) {
+    if (ev.pointerId !== id) return;
+    var q = pos(ev), n = P.length;
+    if (Math.hypot(q[0] - P[n - 2], q[1] - P[n - 1]) < 1) return;
+    len += Math.hypot(q[0] - P[n - 2], q[1] - P[n - 1]);
+    P.push(q[0], q[1]);
+    var d = 'M' + P[0] + ' ' + P[1];
+    for (var i = 2; i < P.length; i += 2) d += 'L' + P[i] + ' ' + P[i + 1];
+    path.setAttribute('d', d + 'Z');
+  }
+  function end(ev) {
+    if (ev.pointerId !== id) return;
+    el.removeEventListener('pointermove', mv);
+    el.removeEventListener('pointerup', end);
+    el.removeEventListener('pointercancel', end);
+    path.remove();
+    var ink = c.data.ink || [], hits = [];
+    if (len < 6) {                                   /* un toque: elige el trazo que haya debajo */
+      for (var i = ink.length - 1; i >= 0; i--) if (strokeHit(ink[i], p0[0], p0[1], ERASE_R * 0.7 + ink[i].w / 2)) { hits.push(ink[i]); break; }
+    } else {
+      ink.forEach(function (st) {
+        var S2 = strokeSamples(st), n = 0;
+        S2.forEach(function (q) { if (inPoly(q[0], q[1], P)) n++; });
+        if (S2.length && n / S2.length >= 0.5) hits.push(st);
+      });
+    }
+    SEL.c = hits.length ? c : null;
+    SEL.items = hits;
+    selDraw();
+  }
+  el.addEventListener('pointermove', mv);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+function startSelMove(e, c, p0) {
+  var el = c.el, id = e.pointerId, items = SEL.items.slice(), dx = 0, dy = 0;
+  var els = items.map(function (st) { return c.inkEls.get(st); });
+  histBoundary();
+  function pos(ev) { var r = el.getBoundingClientRect(); return [(ev.clientX - r.left) / c.u, (ev.clientY - r.top) / c.u]; }
+  function tf() { return 'translate(' + dx + ' ' + dy + ')'; }
+  function mv(ev) {
+    if (ev.pointerId !== id) return;
+    var q = pos(ev);
+    dx = round1(q[0] - p0[0]); dy = round1(q[1] - p0[1]);
+    els.forEach(function (pe) { if (pe) pe.setAttribute('transform', tf()); });
+    if (SEL.rect) SEL.rect.setAttribute('transform', tf());
+  }
+  function end(ev) {
+    if (ev.pointerId !== id) return;
+    el.removeEventListener('pointermove', mv);
+    el.removeEventListener('pointerup', end);
+    el.removeEventListener('pointercancel', end);
+    els.forEach(function (pe) { if (pe) pe.removeAttribute('transform'); });
+    if (Math.abs(dx) + Math.abs(dy) < 0.5) { selDraw(); return; }
+    items.forEach(function (st, k) {
+      for (var i = 0; i < st.p.length; i += 2) { st.p[i] = round1(st.p[i] + dx); st.p[i + 1] = round1(st.p[i + 1] + dy); }
+      bbCache.delete(st);
+      if (els[k]) els[k].setAttribute('d', strokePath(st.p));
+    });
+    markDirty();
+    histStep();
+    selDraw();
+  }
+  el.addEventListener('pointermove', mv);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+function selCopy() {
+  if (!selValid()) return false;
+  SEL.clip = SEL.items.map(function (st) { return { c: st.c, w: st.w, p: st.p.slice() }; });
+  SEL.clipFrom = SEL.c;
+  SEL.pn = 0;
+  return true;
+}
+function selDelete() {
+  if (!selValid()) return;
+  var c = SEL.c, ink = c.data.ink;
+  histBoundary();
+  SEL.items.forEach(function (st) {
+    var i = ink.indexOf(st);
+    if (i >= 0) ink.splice(i, 1);
+    var pe = c.inkEls.get(st);
+    if (pe) pe.remove();
+    c.inkEls.delete(st);
+  });
+  markDirty();
+  histStep();
+  selClear();
+}
+function selPaste() {
+  var c = SEL.c && SEL.c.el && SEL.c.el.isConnected ? SEL.c : (SEL.last && SEL.last.el && SEL.last.el.isConnected ? SEL.last : null);
+  if (!SEL.clip) { toast('No hay nada copiado.'); return; }
+  if (!c) { toast('Toca antes la hoja donde quieres pegar, con la herramienta Selección.'); return; }
+  var off = (c === SEL.clipFrom ? 10 : 0) + 10 * SEL.pn++, added = [];
+  histBoundary();
+  selClear();
+  SEL.clip.forEach(function (src) {
+    var st = { c: src.c, w: src.w, p: src.p.map(function (v, i) { return round1(v + off); }) };
+    (c.data.ink || (c.data.ink = [])).push(st);
+    addStrokeEl(c, st);
+    added.push(st);
+  });
+  markDirty();
+  histStep();
+  SEL.c = c; SEL.items = added;
+  selDraw();
+}
+function selAction(k) {
+  if (k === 'copy') { if (selCopy()) toast('Copiado'); }
+  else if (k === 'cut') { if (selCopy()) { selDelete(); toast('Cortado'); } }
+  else if (k === 'paste') selPaste();
+  else if (k === 'del') selDelete();
 }
 
 /* ---------- Goma: quita el trazo entero que toca ---------- */
@@ -2858,6 +3232,7 @@ function setMode(mode) {
   /* el aviso de la barra de dibujo no debe mover la hoja que estás viendo */
   var anchor = pagesEl.firstElementChild, y0 = anchor ? anchor.getBoundingClientRect().top : 0;
   S.mode = mode;
+  if (mode !== 'draw') selClear();
   pagesEl.classList.toggle('draw', mode === 'draw');
   pagesEl.classList.toggle('flow', mode === 'flow');
   if (mode === 'flow' || mode === 'text') lsx.set('lb5.wm', mode);
@@ -2895,10 +3270,13 @@ function syncInkbar() {
   bar.querySelectorAll('[data-ink]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-ink') === S.pen.ink)); });
   bar.querySelectorAll('[data-w]').forEach(function (b) { b.setAttribute('aria-checked', String(+b.getAttribute('data-w') === S.pen.w)); });
   bar.classList.toggle('erasing', S.pen.tool === 'erase');
+  bar.classList.toggle('selecting', S.pen.tool === 'select');
+  syncSel();
   var rb = bar.querySelector('[data-ruler]');
   if (rb) { rb.setAttribute('aria-pressed', String(RUL.on)); rb.classList.toggle('on', RUL.on); }
 }
 function pickTool(t) {
+  if (t !== 'select') selClear();
   S.pen.tool = t;
   savePen();
   syncInkbar();
@@ -2928,7 +3306,10 @@ function buildInkbar() {
       h('span', { class: 'wline', style: { height: Math.max(2, +w[0] * 1.2) + 'px' } }));
     widths.append(b);
   });
-  bar.append(tools, ruler, inks, widths);
+  var selbtns = h('div', { class: 'selbtns' }, [['copy', 'Copiar'], ['cut', 'Cortar'], ['paste', 'Pegar'], ['del', 'Eliminar']].map(function (x) {
+    return h('button', { type: 'button', class: 'btn', 'data-sel': x[0], text: x[1], onclick: function () { selAction(x[0]); } });
+  }));
+  bar.append(tools, selbtns, ruler, inks, widths);
   syncInkbar();
 }
 
@@ -3145,6 +3526,7 @@ function histRestore(st) {
   Hs.restoring = true;
   var keep = window.scrollY;
   try {
+    selClear();
     S.nb.pages = st.pages.map(function (x) { return JSON.parse(x.s); });
     rebuildPages();
     window.scrollTo(0, keep);
@@ -4231,7 +4613,7 @@ async function buildArchive(kind, nbs, folders, opts) {
   }
   var manifest = {
     app: 'letra-bonita', format: ARCHIVE_FORMAT, kind: kind, exported: Date.now(),
-    folders: folders.map(function (f) { return { id: f.id, name: f.name, color: f.color, created: f.created, updated: f.updated }; }),
+    folders: folders.map(function (f) { return { id: f.id, name: f.name, color: f.color, parent: f.parent || null, created: f.created, updated: f.updated }; }),
     notebooks: outNbs, files: files
   };
   entries.unshift(
@@ -4258,14 +4640,16 @@ async function exportNotebookFile(nbId) {
 async function exportFolderFile(folderId) {
   var f = await DB.get('folder', folderId);
   if (!f) return;
-  var nbs = (await DB.all('nb')).filter(function (nb) { return nb.folder === folderId; });
+  var ids = folderDescendants(folderId);
+  var nbs = (await DB.all('nb')).filter(function (nb) { return ids.indexOf(nb.folder) >= 0; });
+  var fols = (await DB.all('folder')).filter(function (x) { return ids.indexOf(x.id) >= 0; });
   if (!nbs.length) { toast('La carpeta está vacía: no hay nada que exportar'); return; }
   showBusy('Preparando la carpeta…');
   try {
-    var blob = await buildArchive('folder', nbs, [f], { progress: setBusy });
+    var blob = await buildArchive('folder', nbs, fols, { progress: setBusy });
     closeModal();
     fileReadyModal('Carpeta lista',
-      'Contiene ' + plural(nbs.length, 'cuaderno', 'cuadernos') + ' con sus imágenes y PDFs. En otro iPad, usa ⋯ › Importar cuaderno o copia y se creará la carpeta.',
+      'Contiene ' + plural(nbs.length, 'cuaderno', 'cuadernos') + (fols.length > 1 ? ' en ' + plural(fols.length, 'carpeta', 'carpetas') : '') + ' con sus imágenes y PDFs. En otro iPad, usa ⋯ › Importar cuaderno o copia y se creará la carpeta.',
       blob, 'carpeta-' + slug(f.name) + '.letrabonita', 'btnSaveFolder');
   } catch (e) { exportFailed(e); }
 }
@@ -4294,6 +4678,12 @@ function exportAllFlow() {
         h('button', { type: 'button', class: 'btn solid', id: 'btnMakeZip', onclick: function () { var pdfs = withPdf.checked, cov = pdfs && withCover.checked; if (pdfs) lsx.set('lb3.pdfcover', withCover.checked ? '1' : '0'); close(); runExportAll(pdfs, cov); } }, 'Crear .zip')));
   });
 }
+function slugPath(folders, id) {
+  var by = {}, out = [], g = 0;
+  folders.forEach(function (x) { by[x.id] = x; });
+  while (id && by[id] && g++ < 50) { out.unshift(slug(by[id].name)); id = by[id].parent; }
+  return out.length ? out.join('/') + '/' : '';
+}
 async function runExportAll(withPdfs, withCover) {
   if (S.nb) await flushSave();
   var nbs = await DB.all('nb'), folders = await DB.all('folder');
@@ -4307,7 +4697,7 @@ async function runExportAll(withPdfs, withCover) {
         folders.forEach(function (f) { if (f.id === nb.folder) fo = f; });
         try {
           var pdf = await buildPdf(nb, function (m) { setBusy('PDF ' + (i + 1) + ' de ' + nbs.length + ' · ' + m); }, { cover: !!withCover });
-          var base = 'pdf/' + (fo ? slug(fo.name) + '/' : '') + slug(nb.name), nm = base + '.pdf', n = 2;
+          var base = 'pdf/' + slugPath(folders, nb.folder) + slug(nb.name), nm = base + '.pdf', n = 2;
           while (used[nm]) nm = base + '-' + (n++) + '.pdf';
           used[nm] = 1;
           extra.push({ name: nm, data: new Uint8Array(await pdf.arrayBuffer()) });
@@ -4443,7 +4833,7 @@ async function importArchive(file, intoFolder, progress) {
   if (man.notebooks.length > 3000) throw new Error('El archivo tiene demasiados cuadernos.');
   var meta = man.files && typeof man.files === 'object' ? man.files : {};
   var report = { notebooks: 0, folders: 0, renamed: 0, missing: 0 };
-  var now = Date.now(), folderMap = {};
+  var now = Date.now(), folderMap = {}, newParents = {};
 
   var rawFolders = Array.isArray(man.folders) ? man.folders : [];
   for (var fi = 0; fi < rawFolders.length; fi++) {
@@ -4451,9 +4841,16 @@ async function importArchive(file, intoFolder, progress) {
     var fid = rf && typeof rf === 'object' ? cleanId(rf.id) : '';
     if (!fid) continue;
     if (await DB.get('folder', fid)) { folderMap[fid] = fid; continue; }
-    await DB.put('folder', { id: fid, name: cleanStr(rf.name, 'Carpeta', 60), color: cleanColor(rf.color), created: cleanNum(rf.created, now, 0, now), updated: now });
+    await DB.put('folder', { id: fid, name: cleanStr(rf.name, 'Carpeta', 60), color: cleanColor(rf.color), parent: null, created: cleanNum(rf.created, now, 0, now), updated: now });
     folderMap[fid] = fid;
+    newParents[fid] = cleanId(rf.parent);
     report.folders++;
+  }
+  for (var np in newParents) {                      /* la carpeta madre solo vale si viene en el mismo archivo */
+    var pp = newParents[np];
+    if (!pp || pp === np || !folderMap[pp]) continue;
+    var frec = await DB.get('folder', np);
+    if (frec) { frec.parent = folderMap[pp]; await DB.put('folder', frec); }
   }
 
   var into = man.kind === 'notebook' || !man.kind ? (intoFolder || null) : null;
@@ -4670,8 +5067,8 @@ async function route() {
 
 function wire() {
   $('#btnNew').addEventListener('click', function () { editNotebookModal(null); });
-  $('#btnNewFolder').addEventListener('click', function () { folderModal(null); });
-  $('#btnUp').addEventListener('click', function () { location.hash = '#lib'; });
+  $('#btnNewFolder').addEventListener('click', function () { folderModal(null, null, S.folder); });
+  $('#btnUp').addEventListener('click', function () { var c = S.folder ? folderById(S.folder) : null; location.hash = c && c.parent ? '#f-' + c.parent : '#lib'; });
   var libMore = $('#btnLibMore');
   libMore.addEventListener('click', function () {
     if (popToggle(libMore)) return;

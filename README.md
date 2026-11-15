@@ -59,7 +59,7 @@ Además:
 El tamaño de la letra se cambia con **Aa** o con **A−/A+** de la caja. Las cajas vacías se eliminan solas al seleccionar otra cosa. El texto corrido del modo Escritura sigue visible en este modo, pero no recibe el Pencil: así las cajas no se mezclan con él.
 
 ### Modo Dibujo
-- Pulsa **Dibujo** en el interruptor de arriba. Aparece una barra con las herramientas **Lápiz, Recta, Elipse, Círculo y Goma**, el botón **Regla**, cinco colores y tres grosores. El botón *Aa* se esconde porque ahora no se escribe texto.
+- Pulsa **Dibujo** en el interruptor de arriba. Aparece una barra con las herramientas **Selección, Lápiz, Recta, Elipse, Círculo y Goma**, el botón **Regla**, cinco colores y tres grosores. El botón *Aa* se esconde porque ahora no se escribe texto.
 - En este modo el texto corrido, las cajas de texto y las imágenes no responden al toque, para que no se muevan sin querer mientras dibujas. Los trazos se ven por encima de todo.
 - El dedo sigue desplazando la página. El Pencil dibuja.
 - Pulsa **Escritura** (o **Cajas**) para volver a escribir. Cada cuaderno se abre en el último modo de texto que usaste.
@@ -73,6 +73,16 @@ El tamaño de la letra se cambia con **Aa** o con **A−/A+** de la caja. Las ca
 | **Círculo** | Apoya en el **centro** y arrastra hasta el borde: el círculo es siempre perfecto. |
 
 Mientras arrastras ves la forma en vivo, y se aplican el color y el grosor elegidos. Cada forma es un único trazo: se deshace de una vez y la goma la quita entera tocando su contorno. La herramienta se queda elegida hasta que cambies; al abrir un cuaderno se empieza con el lápiz.
+
+#### Enganche de rectas y figuras a mano alzada
+- **Enganche:** con la herramienta **Recta**, si empiezas o acabas a pocos milímetros del extremo de otra recta (o de su cuerpo), el punto se pega. Si se engancha el inicio, el final se endereza solo cerca de 30°, 45°, 60°, 90°… (3° de margen). Si se engancha el final y el inicio es libre, se mueve el inicio para conseguir ese ángulo exacto. Lejos de esos valores, el ángulo queda suelto.
+- **Figuras a mano alzada:** con el **Lápiz**, dibuja la figura y **mantén el lápiz quieto unos 0,65 s** al terminar: una recta, un triángulo, un rectángulo o cuadrado, una elipse o un círculo se sustituyen por la figura perfecta. Si no la reconoce, el trazo queda como lo hiciste. Las elipses reconocidas son de ejes horizontales y verticales.
+
+#### Selección (cortar, copiar, pegar y mover)
+- Elige **Selección** en la barra del modo Dibujo. **Rodea con el lápiz** lo que quieras (se elige cada trazo que queda al menos a medias dentro del lazo) o **toca un trazo** para elegirlo solo. Aparece un recuadro punteado.
+- **Mover:** arrastra con el lápiz desde dentro del recuadro. Es un paso que se deshace con ↶.
+- **Copiar, Cortar, Pegar y Eliminar:** botones de la barra. Lo pegado queda seleccionado para colocarlo. Para pegar en **otra hoja**, toca esa hoja con la herramienta Selección y pulsa Pegar; el contenido conserva su posición. Al pegar en la misma hoja sale desplazado unos milímetros.
+- La selección solo afecta a **dibujos y formas**, no al texto de los modos Escritura y Cajas. Cada selección es de una sola hoja, y el portapapeles se vacía al cerrar la app.
 
 #### Regla
 - Pulsa **Regla**: aparece una regla de 16 cm con marcas de milímetros y centímetros en la hoja que estás viendo. Vuelve a pulsar para quitarla.
@@ -104,6 +114,9 @@ En el modo Escritura el texto ya se escribe sobre las rayas, sin ajustes. Lo que
 - **Tocar una imagen** la selecciona. Con la imagen seleccionada, arrástrala para moverla y usa sus tiradores: **⤡** escala, **↻** gira (se ajusta a 0°, 90°, 180° y 270°) y **×** la quita.
 
 ### Biblioteca y carpetas
+- **Carpetas dentro de carpetas:** dentro de una carpeta, el botón **Nueva carpeta** (o ⋯ › *Nueva carpeta dentro…*) crea una subcarpeta, sin límite de niveles. El título muestra la ruta (por ejemplo *Física › Óptica*) y el botón de arriba a la izquierda sube un nivel. ⋯ › **Mover carpeta…** la cambia de sitio y no deja meterla dentro de sí misma ni de sus subcarpetas.
+- **Eliminar una carpeta con contenido:** puedes conservar todo (cuadernos y subcarpetas pasan al nivel de arriba) o eliminarlo todo.
+- **Exportar y copiar:** exportar una carpeta incluye sus subcarpetas; la copia completa y el .zip con PDFs conservan la jerarquía, y al importar se reconstruye. Las copias hechas con versiones anteriores siguen funcionando.
 - **Nueva carpeta** y **Nuevo cuaderno** están arriba. Dentro de una carpeta, *Nuevo cuaderno* lo crea en esa carpeta y el botón ‹ vuelve a la biblioteca.
 - Cada cuaderno tiene su menú ⋯: abrir, editar nombre y portada, **mover a carpeta**, exportar a PDF, **exportar cuaderno (.letrabonita)**, duplicar y eliminar. También puedes cambiar su carpeta en *Editar nombre y portada*.
 - Cada carpeta tiene su menú ⋯: abrir, renombrar y color, **exportar carpeta (.letrabonita)** y eliminar. Al eliminar una carpeta eliges entre conservar sus cuadernos (pasan a la biblioteca) o eliminarlos con ella.
@@ -199,7 +212,7 @@ python3 -m http.server 8000
 - Deshacer guarda hasta 120 pasos o unos 48 MB por sesión de cuaderno; al cerrar el cuaderno el historial se vacía.
 - El resultado es **texto en una fuente**, no tu trazo suavizado.
 - El texto se escribe en horizontal. Para escribir en otra dirección o hacer cuentas en columnas, usa el modo Dibujo.
-- Las carpetas tienen un solo nivel.
+
 - Exportar a un archivo abre la hoja de compartir de iPadOS (*Guardar en Archivos*, AirDrop…). Si el iPad no ofrece compartir ese archivo, la app prueba con una descarga normal, que en la app instalada puede no funcionar; en ese caso, exporta desde Safari. Esto no se ha podido probar en un iPad real.
 - Para pasar los cuadernos de un dispositivo a otro no hay sincronización automática: se hace con un archivo.
 - En el PDF exportado, el reparto en líneas puede diferir un poco del de la pantalla en casos límite, y los caracteres que la fuente no tiene se omiten.
