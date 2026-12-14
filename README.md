@@ -15,7 +15,7 @@ Cuadernos para el iPad donde escribes a mano con el Apple Pencil y tu letra se c
 - **Encaje en las rayas.** En papel rayado, el texto corrido se escribe sobre las rayas y las cajas se acomodan solas a ellas (véase más abajo). En las cajas se puede apagar en *Aa*.
 - **Letra bonita.** Usa Scribble de iPadOS para convertir lo que escribes con el Pencil en texto, mostrado con una fuente de caligrafía: Dancing Script, Caveat, Kalam, Great Vibes, Satisfy, Indie Flower, Patrick Hand o Homemade Apple.
 - **Papel.** Rayado, cuadros, **puntos** o liso, por página. El papel de las páginas nuevas se elige al crear o editar el cuaderno; el de una página concreta, en ⋯ › *Papel de esta página*.
-- **Imágenes.** Inserta PNG o JPG y muévelos, escálalos o gíralos dentro de la página.
+- **Imágenes.** Inserta PNG o JPG. Cada imagen lleva un asa ✥ siempre a mano, en cualquier modo, para moverla, girarla, cambiar su tamaño o quitarla cuando quieras, no solo al añadirla (véase *Imágenes*).
 - **PDF para escribir encima.** Importa uno o **varios PDF a la vez** (hasta 300 páginas cada uno) y escribe sobre ellos. Las páginas se muestran vectoriales, nítidas.
 - **Índice de PDFs.** Cuando un cuaderno tiene PDFs importados aparece el botón **Índice**: lista todos, con su página de inicio y cuántas páginas tienen; tocar uno te lleva a él. El nombre se puede cambiar (véase *Índice de PDFs*).
 - **Exportar a PDF con texto real.** Lo que escribes sale como texto del PDF (se puede buscar y seleccionar), con las fuentes incrustadas. No hace falta OCR. Los dibujos salen como trazos vectoriales. Al exportar puedes **incluir o no la portada** del cuaderno como primera página (la elección se recuerda).
@@ -60,7 +60,7 @@ El tamaño de la letra se cambia con **Aa** o con **A−/A+** de la caja. Las ca
 
 ### Modo Dibujo
 - Pulsa **Dibujo** en el interruptor de arriba. Aparece una barra con las herramientas **Selección, Lápiz, Recta, Elipse, Círculo y Goma**, el botón **Regla**, cinco colores y tres grosores. El botón *Aa* se esconde porque ahora no se escribe texto.
-- En este modo el texto corrido, las cajas de texto y las imágenes no responden al toque, para que no se muevan sin querer mientras dibujas. Los trazos se ven por encima de todo.
+- En este modo el texto corrido, las cajas de texto y las imágenes no responden al toque, para que no se muevan sin querer mientras dibujas. Los trazos se ven por encima de todo. La excepción es la herramienta **Selección**, que también elige imágenes (véase abajo).
 - El dedo sigue desplazando la página. El Pencil dibuja.
 - Pulsa **Escritura** (o **Cajas**) para volver a escribir. Cada cuaderno se abre en el último modo de texto que usaste.
 - Cada trazo se deshace por separado. Los dibujos se guardan en el cuaderno, van en las copias de seguridad y en el PDF.
@@ -78,11 +78,13 @@ Mientras arrastras ves la forma en vivo, y se aplican el color y el grosor elegi
 - **Enganche:** con la herramienta **Recta**, si empiezas o acabas a pocos milímetros del extremo de otra recta (o de su cuerpo), el punto se pega. Si se engancha el inicio, el final se endereza solo cerca de 30°, 45°, 60°, 90°… (3° de margen). Si se engancha el final y el inicio es libre, se mueve el inicio para conseguir ese ángulo exacto. Lejos de esos valores, el ángulo queda suelto.
 - **Figuras a mano alzada:** con el **Lápiz**, dibuja la figura y **mantén el lápiz quieto unos 0,65 s** al terminar: una recta, un triángulo, un rectángulo o cuadrado, una elipse o un círculo se sustituyen por la figura perfecta. Si no la reconoce, el trazo queda como lo hiciste. Las elipses reconocidas son de ejes horizontales y verticales.
 
-#### Selección (cortar, copiar, pegar y mover)
-- Elige **Selección** en la barra del modo Dibujo. **Rodea con el lápiz** lo que quieras (se elige cada trazo que queda al menos a medias dentro del lazo) o **toca un trazo** para elegirlo solo. Aparece un recuadro punteado.
+#### Selección (colorear, cortar, copiar, pegar y mover)
+- Elige **Selección** en la barra del modo Dibujo. **Rodea con el lápiz** lo que quieras (se elige cada trazo que queda al menos a medias dentro del lazo) o **toca un trazo** para elegirlo solo. Aparece un recuadro punteado. Si tocas una **imagen** (donde no haya un trazo), se elige la imagen en vez de trazos.
+- **Cambiar el color y el grosor:** con trazos elegidos, la barra pone «Color y grosor de la selección» y **los cinco colores y los tres grosores cambian los de lo elegido**, en vez de los del lápiz. El color o el grosor que tienen todos los trazos sale marcado; si hay mezcla, no sale ninguno. La selección se mantiene, así que puedes probar varios colores. Se deshace con ↶. Sin nada elegido, los colores y grosores vuelven a ser los del lápiz.
 - **Mover:** arrastra con el lápiz desde dentro del recuadro. Es un paso que se deshace con ↶.
 - **Copiar, Cortar, Pegar y Eliminar:** botones de la barra. Lo pegado queda seleccionado para colocarlo. Para pegar en **otra hoja**, toca esa hoja con la herramienta Selección y pulsa Pegar; el contenido conserva su posición. Al pegar en la misma hoja sale desplazado unos milímetros.
-- La selección solo afecta a **dibujos y formas**, no al texto de los modos Escritura y Cajas. Cada selección es de una sola hoja, y el portapapeles se vacía al cerrar la app.
+- Con el teclado: **Supr** o **Retroceso** eliminan los trazos elegidos y **Esc** los suelta.
+- La selección de trazos solo afecta a **dibujos y formas**, no al texto de los modos Escritura y Cajas. Cada selección es de una sola hoja, y el portapapeles se vacía al cerrar la app. Las imágenes se eligen de una en una, y de momento no se copian ni se pegan.
 
 #### Regla
 - Pulsa **Regla**: aparece una regla de 16 cm con marcas de milímetros y centímetros en la hoja que estás viendo. Vuelve a pulsar para quitarla.
@@ -109,9 +111,20 @@ En el modo Escritura el texto ya se escribe sobre las rayas, sin ajustes. Lo que
 - Los nombres se guardan con el cuaderno y van en las copias, en *Exportar cuaderno* y al duplicarlo. Los PDFs importados con versiones anteriores de la app aparecen como «PDF 1», «PDF 2»… (en orden) hasta que los renombres.
 - Si un mismo PDF queda partido en trozos (por ejemplo, insertas otro PDF en medio), el índice lo lleva a su primera página.
 
+### Imágenes: mover, girar, escalar y quitar
+Se pueden editar **en cualquier momento y en cualquier modo** (Escritura, Cajas y Dibujo), no solo justo después de añadirlas.
+- **Asa ✥.** Cada imagen tiene una en su esquina superior izquierda, siempre visible en Escritura y Cajas (en Dibujo se ve cuando la imagen está elegida). Arrástrala, con el Pencil o con el dedo, para **mover** la imagen. Al tocarla, la imagen queda elegida.
+- **Imagen elegida.** Se ve un recuadro con tres asas más: **↻** gira (se ajusta a 0°, 90°, 180° y 270°), **⤡** cambia el tamaño manteniendo la proporción y **×** la quita (con aviso para deshacer). También puedes arrastrar la imagen por su cuerpo para moverla.
+- **Con dos dedos** sobre la imagen elegida: separar o juntar los dedos cambia el tamaño, girarlos la gira y moverlos la desplaza.
+- **Soltarla.** Toca fuera de la imagen, toca otra vez su asa ✥, pulsa Esc o cambia de modo. Mientras está elegida no se puede escribir justo debajo de ella.
+- **Teclado.** Con la imagen elegida, las flechas la mueven 1 pt (con Mayús, 10), Supr o Retroceso la quitan y Esc la suelta.
+- **Modo Cajas.** Un toque con el dedo sobre una imagen también la elige. Con el Pencil, tocar sobre una imagen crea una caja de texto encima, para escribir sobre ella; para mover la imagen se usa su asa ✥.
+- **Modo Dibujo.** Elige la herramienta **Selección** y toca la imagen, en un sitio donde no haya un trazo, con el lápiz. Aparecen sus asas, y el botón **Eliminar** de la barra también la quita. Al cambiar de herramienta se suelta, para que dibujar encima no la mueva.
+- Todo se deshace y rehace con ↶ ↷ (un pellizco entero es un solo paso).
+
 ### Con el dedo
 - Desplazarse por las páginas. El dedo no dibuja ni crea cajas.
-- **Tocar una imagen** la selecciona. Con la imagen seleccionada, arrástrala para moverla y usa sus tiradores: **⤡** escala, **↻** gira (se ajusta a 0°, 90°, 180° y 270°) y **×** la quita.
+- Mover y cambiar imágenes con su asa ✥ o con dos dedos (véase *Imágenes*).
 
 ### Biblioteca y carpetas
 - **Carpetas dentro de carpetas:** dentro de una carpeta, el botón **Nueva carpeta** (o ⋯ › *Nueva carpeta dentro…*) crea una subcarpeta, sin límite de niveles. El título muestra la ruta (por ejemplo *Física › Óptica*) y el botón de arriba a la izquierda sube un nivel. ⋯ › **Mover carpeta…** la cambia de sitio y no deja meterla dentro de sí misma ni de sus subcarpetas.
@@ -207,7 +220,8 @@ python3 -m http.server 8000
 - El texto corrido no se puede mover ni cambiar de márgenes: ocupa la hoja entre unos márgenes fijos (a la izquierda, tras la línea roja en papel rayado; unos 40 pt a la derecha y abajo).
 - Al girar el iPad o cambiar el tamaño de la ventana, el globo de corrección se cierra. El texto se reparte en líneas con medidas de la hoja, no de la pantalla, así que no debería cambiar; si en algún caso límite una palabra salta de línea, el reparto se corrige la próxima vez que escribes en esa hoja.
 - La caja (modo Cajas) se crea al apoyar el Pencil, para que exista ya cuando empiezas a escribir. Que iPadOS convierta **el primer trazo** en esa caja recién creada depende de Scribble y solo se puede comprobar en un iPad. Si el primer trazo no se convirtiera, la caja queda creada en su sitio y basta con volver a escribir en ella.
-- El modo Dibujo usa trazos de grosor fijo: de momento no usa la presión del Pencil, no hay selección de trazos y la goma borra el trazo completo (no solo un trozo). Una vez dibujado, un trazo o una forma no se puede mover ni redimensionar: se borra y se vuelve a hacer.
+- El modo Dibujo no usa la presión del Pencil y la goma borra el trazo completo (no solo un trozo). Con la herramienta Selección se puede mover, copiar, pegar, eliminar y recolorear lo dibujado, pero no escalarlo ni girarlo: para eso se borra y se vuelve a hacer.
+- Imágenes: se escalan manteniendo la proporción, no se pueden recortar ni reflejar, y en Dibujo se eligen solo con la herramienta Selección. Las asas y el pellizco con dos dedos se han probado en el ordenador con eventos simulados de lápiz y de dedo; conviene comprobar en el iPad que el pellizco responde con naturalidad.
 - Las formas son de contorno (sin relleno). La regla es una sola, horizontal por defecto y de 16 cm de largo; no se puede cambiar su longitud. La regla y los gestos de dos dedos solo se han probado con eventos simulados en el ordenador, así que conviene comprobar en el iPad que el giro con dos dedos se siente natural.
 - Deshacer guarda hasta 120 pasos o unos 48 MB por sesión de cuaderno; al cerrar el cuaderno el historial se vacía.
 - El resultado es **texto en una fuente**, no tu trazo suavizado.

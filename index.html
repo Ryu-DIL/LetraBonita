@@ -526,6 +526,8 @@ div.cover { cursor: default; }
 .rulerbtn { padding: 0 14px; }
 .selbtns { display: none; gap: 6px; flex-wrap: wrap; align-items: center; }
 #inkbar.selecting .selbtns { display: flex; }
+.selcap { display: none; align-self: center; font-size: 13px; font-weight: 600; color: var(--muted); }
+#inkbar.hassel .selcap { display: inline; }
 .selbtns .btn:disabled { opacity: .4; }
 .rulerbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .inkbar.erasing .swatch[aria-checked="true"] { box-shadow: none; }
@@ -736,8 +738,11 @@ div.cover { cursor: default; }
 .im { position: absolute; pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .im img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
 .im.broken { background: var(--field); outline: 1px dashed var(--muted); }
-.im.sel { outline: 1.5px solid var(--accent); touch-action: none; z-index: 4; }
-.im .h {
+/* Controles de la imagen: capa propia por encima del texto. Solo el asa ✥ (y, con la imagen elegida, el cuerpo y las asas) reciben toques. */
+.pg .lg { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.imc { position: absolute; pointer-events: none; }
+.imc.sel { pointer-events: auto; outline: 1.5px solid var(--accent); touch-action: none; }
+.imc .h {
   display: none;
   position: absolute;
   width: 40px;
@@ -754,12 +759,16 @@ div.cover { cursor: default; }
   text-align: center;
   touch-action: none;
   cursor: pointer;
+  pointer-events: auto;
 }
-.im.sel .h { display: grid; }
-.im .hs { right: -20px; bottom: -20px; cursor: nwse-resize; }
-.im .hr { left: 50%; top: -58px; margin-left: -20px; cursor: grab; }
-.im .hr::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 16px; margin-left: -1px; background: var(--accent); }
-.im .hd { right: -20px; top: -20px; background: var(--danger); color: var(--danger-fg); font-size: 24px; }
+.imc.sel .h { display: grid; }
+.imc .hg { display: grid; left: 6px; top: 6px; width: 36px; height: 36px; opacity: .82; cursor: grab; box-shadow: 0 1px 4px var(--shadow); }
+.imc.sel .hg { opacity: 1; }
+.pages.draw .imc:not(.sel) .hg { display: none; }
+.imc .hs { right: -20px; bottom: -20px; cursor: nwse-resize; }
+.imc .hr { left: 50%; top: -58px; margin-left: -20px; cursor: grab; }
+.imc .hr::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 16px; margin-left: -1px; background: var(--accent); }
+.imc .hd { right: -20px; top: -20px; background: var(--danger); color: var(--danger-fg); font-size: 24px; }
 
 /* Menus, windows, toast */
 .popover {
@@ -2028,9 +2037,10 @@ function buildPage(p) {
   if (p.bg) c.canvas = h('canvas', { class: 'pdfc' });
   c.li = h('div', { class: 'li' });
   c.lt = h('div', { class: 'lt' });
+  c.lg = h('div', { class: 'lg' });     /* controles de las imágenes: por encima del texto, para poder tocarlos en cualquier modo */
   c.ink = svgEl('svg', { class: 'ink', viewBox: '0 0 ' + p.w + ' ' + p.h, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
   c.inkEls = new Map();
-  c.el.append(c.canvas || '', c.li, c.lt, c.ink);
+  c.el.append(c.canvas || '', c.li, c.lt, c.lg, c.ink);
   buildFlow(c);
   p.items.forEach(function (it) { addItemEl(c, it); });
   (p.ink || []).forEach(function (st) { addStrokeEl(c, st); });
@@ -2167,6 +2177,7 @@ function addItemEl(c, it) {
   var el = it.t === 'img' ? buildImgEl(c, it) : buildTextEl(c, it);
   c.els.set(it.id, el);
   (it.t === 'img' ? c.li : c.lt).append(el);
+  if (it.t === 'img' && el._ctl) c.lg.append(el._ctl);
   return el;
 }
 function placeItem(c, el, it) {
@@ -2179,9 +2190,9 @@ function removeItem(c, it, offerUndo) {
   histBoundary();
   c.data.items.splice(idx, 1);
   var el = c.els.get(it.id);
-  if (el) el.remove();
+  if (el) { el.remove(); if (el._ctl) el._ctl.remove(); }
   c.els.delete(it.id);
-  if (S.sel && S.sel.id === it.id) S.sel = null;
+  if (S.sel && S.sel.id === it.id) { S.sel = null; syncSel(); }
   markDirty();
   if (it.t === 'img' || (it.text || '').trim()) histStep();
   var at = Hs.idx;
@@ -2191,7 +2202,7 @@ function removeItem(c, it, offerUndo) {
 }
 
 /* Selección */
-function clearSelClass() { S.ctrls.forEach(function (cc) { cc.els.forEach(function (el) { el.classList.remove('sel'); }); }); }
+function clearSelClass() { S.ctrls.forEach(function (cc) { cc.els.forEach(function (el) { el.classList.remove('sel'); if (el._ctl) el._ctl.classList.remove('sel'); }); }); }
 function select(c, id, kind) {
   if (S.sel && S.sel.id === id) return;
   S.sel = { kind: kind, id: id, c: c };
@@ -2199,11 +2210,14 @@ function select(c, id, kind) {
   var el = c.els.get(id);
   if (el) {
     el.classList.add('sel');
+    if (el._ctl) el._ctl.classList.add('sel');
     /* si la caja está pegada a la barra superior, la barra de herramientas va debajo */
     el.classList.toggle('below', el.getBoundingClientRect().top < 130);
   }
+  if (kind === 'img') { try { var ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur(); } catch (err) {} }
   cleanupEmpty(id);
   syncSettings();
+  syncSel();
 }
 function deselect() {
   if (!S.sel) return;
@@ -2211,6 +2225,7 @@ function deselect() {
   clearSelClass();
   cleanupEmpty(null);
   syncSettings();
+  syncSel();
 }
 function cleanupEmpty(exceptId) {
   S.ctrls.forEach(function (c) {
@@ -2352,50 +2367,139 @@ function startResizeW(e, c, it, el, handle) {
   }, markDirty);
 }
 
-/* ---------- Imágenes ---------- */
+/* ---------- Imágenes ----------
+   La imagen se dibuja en la capa de imágenes (debajo del texto). Sus controles viven en otra capa, por encima del
+   texto y de los trazos de la hoja, para que se puedan tocar en cualquier modo: el asa ✥ está siempre visible
+   (en Dibujo, solo con la herramienta Selección) y al tocarla salen girar, cambiar el tamaño y quitar. */
+var MOVE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>';
 function styleImg(c, el, it) {
-  placeItem(c, el, it);
-  el.style.width = 'calc(var(--u) * ' + it.w.toFixed(2) + 'px)';
-  el.style.height = 'calc(var(--u) * ' + it.h.toFixed(2) + 'px)';
-  el.style.transform = 'rotate(' + it.r + 'deg)';
+  var put = function (e) {
+    placeItem(c, e, it);
+    e.style.width = 'calc(var(--u) * ' + it.w.toFixed(2) + 'px)';
+    e.style.height = 'calc(var(--u) * ' + it.h.toFixed(2) + 'px)';
+    e.style.transform = 'rotate(' + it.r + 'deg)';
+  };
+  put(el);
+  if (el._ctl) put(el._ctl);
 }
 function buildImgEl(c, it) {
   var el = h('div', { class: 'im', 'data-id': it.id });
   var img = h('img', { alt: 'Imagen insertada', draggable: 'false' });
   blobURL(it.blob).then(function (u) { img.src = u; }, function () { el.classList.add('broken'); });
+  el.append(img);
+  var ctl = h('div', { class: 'imc', 'data-id': it.id });
+  var hg = h('button', { type: 'button', class: 'h hg', title: 'Mover o editar la imagen', 'aria-label': 'Mover o editar la imagen' });
+  hg.innerHTML = MOVE_ICON;
   var hr = h('div', { class: 'h hr', 'aria-label': 'Girar', role: 'presentation', text: '↻' });
   var hs = h('div', { class: 'h hs', 'aria-label': 'Cambiar el tamaño', role: 'presentation', text: '⤡' });
   var hd = h('button', { type: 'button', class: 'h hd', 'aria-label': 'Quitar la imagen', text: '×', onclick: function () { removeItem(c, it, true); } });
-  el.append(img, hr, hs, hd);
+  ctl.append(hg, hr, hs, hd);
+  el._ctl = ctl;
   styleImg(c, el, it);
-  el.addEventListener('pointerdown', function (e) { imgPointerDown(e, c, it, el); });
+  imgPinch(c, it, el);
+  el.addEventListener('pointerdown', function (e) { imgTap(e, c, it, el); });
+  ctl.addEventListener('pointerdown', function (e) { e.stopPropagation(); imgPointerDown(e, c, it, el); });
+  hg.addEventListener('pointerdown', function (e) { e.stopPropagation(); imgGripDown(e, c, it, el, hg); });
   hs.addEventListener('pointerdown', function (e) { startScale(e, c, it, el, hs); });
   hr.addEventListener('pointerdown', function (e) { startRotate(e, c, it, el, hr); });
   return el;
 }
-function imgPointerDown(e, c, it, el) {
-  if (e.target.closest('.h')) return;
-  var selected = S.sel && S.sel.id === it.id, pen = e.pointerType === 'pen';
-  if (!selected) {
-    if (pen) return; /* el lápiz escribe encima de la imagen: lo gestiona la página */
-    e.stopPropagation();
-    var sx = e.clientX, sy = e.clientY, t0 = Date.now();
-    var done = function () { el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', done); };
-    var up = function (ev) {
-      done();
-      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10 && Date.now() - t0 < 700) { deselect(); select(c, it.id, 'img'); }
-    };
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', done);
-    return;
+/* Toque con el dedo (o ratón) sobre una imagen sin elegir, en el modo Cajas: la elige. En Escritura y Dibujo la imagen
+   no recibe toques; allí se usa el asa ✥ o la herramienta Selección. */
+function imgTap(e, c, it, el) {
+  if (e.pointerType === 'pen') return; /* el lápiz escribe encima de la imagen: lo gestiona la página */
+  e.stopPropagation();
+  var sx = e.clientX, sy = e.clientY, t0 = Date.now();
+  var done = function () { el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', done); };
+  var up = function (ev) {
+    done();
+    if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10 && Date.now() - t0 < 700) { deselect(); select(c, it.id, 'img'); }
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', done);
+}
+/* Arrastrar la imagen (desde su cuerpo, ya elegida, o desde el asa ✥) */
+function moveImg(e, c, it, el, handle, after) {
+  var sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y, u = c.u, moved = false;
+  el._rebase = false;
+  dragWith(handle, e, function (ev) {
+    if (el._pinch || el._rebase) {                       /* durante (y justo después de) un pellizco, el dedo que queda no arrastra */
+      sx = ev.clientX; sy = ev.clientY; ox = it.x; oy = it.y; moved = true;
+      if (!el._pinch) el._rebase = false;
+      return;
+    }
+    if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) moved = true;
+    it.x = clamp(ox + (ev.clientX - sx) / u, -it.w + 40, c.data.w - 40);
+    it.y = clamp(oy + (ev.clientY - sy) / u, -it.h + 40, c.data.h - 40);
+    styleImg(c, el, it);
+  }, function () { if (after) after(moved); markDirty(); });
+}
+/* Dos dedos sobre la imagen elegida: pellizcar la escala, girar los dedos la gira y moverlos la desplaza */
+function imgPinch(c, it, el) {
+  var ctl = el._ctl, pts = new Map(), g = null;
+  function pair() { var a = Array.from(pts.values()); return a.length > 1 ? a : null; }
+  function begin() {
+    var p = pair();
+    if (!p) return;
+    g = { d: Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y) || 1, a: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x),
+      mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2, w: it.w, h: it.h, cx: it.x + it.w / 2, cy: it.y + it.h / 2, r: it.r || 0 };
+    el._pinch = true;
+    histBoundary();
   }
-  var sx2 = e.clientX, sy2 = e.clientY, ox = it.x, oy = it.y, u = c.u, moved = false;
-  dragWith(el, e, function (ev) {
-    if (Math.hypot(ev.clientX - sx2, ev.clientY - sy2) > 5) moved = true;
-    it.x = clamp(ox + (ev.clientX - sx2) / u, -it.w + 40, c.data.w - 40);
-    it.y = clamp(oy + (ev.clientY - sy2) / u, -it.h + 40, c.data.h - 40);
-    placeItem(c, el, it);
-  }, function () { if (!moved && pen) deselect(); markDirty(); });
+  function finish() {
+    if (!g) return;
+    g = null; el._pinch = false; el._rebase = true;
+    markDirty();
+    histStep();
+  }
+  ctl.addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'touch' || e.target.closest('.h')) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { ctl.setPointerCapture(e.pointerId); } catch (err) {}
+    if (pts.size > 1) { e.preventDefault(); if (!g) begin(); }
+  });
+  ctl.addEventListener('pointermove', function (e) {
+    var q = pts.get(e.pointerId);
+    if (!q) return;
+    q.x = e.clientX; q.y = e.clientY;
+    var p = g && pair();
+    if (!p) return;
+    var d = Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y), a = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x);
+    var mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2, f = clamp(d / g.d, 0.05, 12), u = c.u;
+    it.w = Math.max(24, g.w * f);
+    it.h = it.w * g.h / g.w;
+    it.x = g.cx + (mx - g.mx) / u - it.w / 2;
+    it.y = g.cy + (my - g.my) / u - it.h / 2;
+    var deg = g.r + (a - g.a) * 180 / Math.PI;
+    it.r = Math.round((((deg % 360) + 360) % 360) * 10) / 10;
+    styleImg(c, el, it);
+  });
+  function up(e) { if (pts.delete(e.pointerId) && pts.size < 2) finish(); }
+  ctl.addEventListener('pointerup', up);
+  ctl.addEventListener('pointercancel', up);
+}
+function imgPointerDown(e, c, it, el) {
+  if (e.target.closest('.h') || el._pinch) return;
+  var pen = e.pointerType === 'pen';
+  moveImg(e, c, it, el, el._ctl, function (moved) { if (!moved && pen) deselect(); });
+}
+function imgGripDown(e, c, it, el, hg) {
+  if (e.button && e.button !== 0) return;
+  var was = !!(S.sel && S.sel.id === it.id);
+  if (!was) { deselect(); select(c, it.id, 'img'); }
+  moveImg(e, c, it, el, hg, function (moved) { if (!moved && was) deselect(); });
+}
+/* La imagen que hay en un punto de la hoja (en pt), la de más arriba, teniendo en cuenta el giro */
+function imageAt(c, x, y) {
+  var its = c.data.items;
+  for (var i = its.length - 1; i >= 0; i--) {
+    var it = its[i];
+    if (it.t !== 'img') continue;
+    var a = -(it.r || 0) * Math.PI / 180, dx = x - (it.x + it.w / 2), dy = y - (it.y + it.h / 2);
+    var lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+    if (Math.abs(lx) <= it.w / 2 && Math.abs(ly) <= it.h / 2) return it;
+  }
+  return null;
 }
 function startScale(e, c, it, el, handle) {
   var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -2431,7 +2535,7 @@ var penOnBg = false;
 function guardStylus(e) {
   var t = e.touches && e.touches[0];
   if (!t || t.touchType !== 'stylus') return;
-  if (e.type === 'touchstart') penOnBg = !e.target.closest('textarea, button, .h, .tb, .im.sel');
+  if (e.type === 'touchstart') penOnBg = !e.target.closest('textarea, button, .h, .tb, .imc.sel');
   if (S.mode === 'draw') { if (!e.target.closest('button')) e.preventDefault(); return; }
   if (penOnBg || e.target.closest('textarea, button, .h')) return;
   e.preventDefault();
@@ -2441,9 +2545,10 @@ function attachPageEvents(c) {
   el.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'touch') return; /* el dedo solo desplaza la página */
     if (e.button && e.button !== 0) return;
+    if (S.sel && S.sel.kind === 'img' && S.mode !== 'draw' && !e.target.closest('.imc, .im')) deselect(); /* tocar fuera suelta la imagen */
     if (S.mode === 'draw') { startInk(e, c); return; }
     if (S.mode === 'flow' && c.fta) return; /* en Escritura la hoja entera es el campo de texto */
-    if (e.target.closest('.tb, .h, button, .im.sel')) return;
+    if (e.target.closest('.tb, .h, button, .imc.sel')) return;
     deselect();
     createAtPoint(c, e);
   });
@@ -2520,6 +2625,10 @@ async function importImage(file) {
     select(c, it.id, 'img');
     markDirty();
     histStep();
+    if (lsx.get('lb6.imghint') !== '1') {
+      lsx.set('lb6.imghint', '1');
+      toast('Imagen añadida. Arrástrala por el asa ✥: con la imagen elegida también puedes girarla, cambiar su tamaño (o pellizcarla con dos dedos) y quitarla. El asa ✥ siempre está a mano, aunque cambies de modo.');
+    }
   } catch (e) { toast('No se pudo leer esa imagen'); }
 }
 /* Importa uno o varios PDF. Cada uno entra como un bloque de páginas, uno detrás de otro, y queda anotado en el índice. */
@@ -2742,7 +2851,7 @@ function addStrokeEl(c, st) {
 /* ---------- Formas y trazo libre ---------- */
 var TOOLS = [['select', 'Selección'], ['pen', 'Lápiz'], ['line', 'Recta'], ['ellipse', 'Elipse'], ['circle', 'Círculo'], ['erase', 'Goma']];
 var TOOL_HINTS = {
-  select: 'Selección: rodea con el lápiz lo que quieras elegir (o toca un trazo). Arrastra dentro del recuadro para moverlo y usa Copiar, Cortar, Pegar o Eliminar. Para pegar en otra hoja, toca antes esa hoja con esta herramienta.',
+  select: 'Selección: rodea con el lápiz lo que quieras elegir, o toca un trazo o una imagen. Arrastra dentro del recuadro para moverlo, toca un color para cambiar el de los trazos elegidos, y usa Copiar, Cortar, Pegar o Eliminar. Una imagen elegida se mueve, se gira y se escala con sus asas. Para pegar en otra hoja, toca antes esa hoja con esta herramienta.',
   line: 'Recta: arrastra de un punto a otro. Se engancha a los extremos de otras rectas y se endereza cerca de 30°, 45°, 60° y 90°.',
   ellipse: 'Elipse: arrastra de una esquina a la opuesta. Si queda casi redonda, se hace círculo.',
   circle: 'Círculo: apoya en el centro y arrastra hasta el borde.'
@@ -3006,13 +3115,26 @@ function selDraw() {
   syncSel();
 }
 function selClear() { SEL.items = []; SEL.c = null; selDraw(); }
+function imgSel() { return !!(S.sel && S.sel.kind === 'img' && S.sel.c && S.sel.c.el && S.sel.c.el.isConnected); }
 function syncSel() {
   var bar = document.getElementById('inkbar');
   if (!bar) return;
-  var has = selValid();
+  var has = selValid(), im = imgSel();
   bar.querySelectorAll('[data-sel]').forEach(function (b) {
     var k = b.getAttribute('data-sel');
-    b.disabled = k === 'paste' ? !SEL.clip : !has;
+    b.disabled = k === 'paste' ? !SEL.clip : (k === 'del' ? !(has || im) : !has);
+  });
+  /* con trazos elegidos, los colores y grosores de la barra enseñan (y cambian) los de la selección */
+  bar.classList.toggle('hassel', has);
+  var cols = [], ws = [];
+  if (has) SEL.items.forEach(function (st) { if (cols.indexOf(st.c) < 0) cols.push(st.c); if (ws.indexOf(st.w) < 0) ws.push(st.w); });
+  bar.querySelectorAll('[data-ink]').forEach(function (b) {
+    var k = b.getAttribute('data-ink');
+    b.setAttribute('aria-checked', String(has ? cols.length === 1 && cols[0] === k : k === S.pen.ink));
+  });
+  bar.querySelectorAll('[data-w]').forEach(function (b) {
+    var k = +b.getAttribute('data-w');
+    b.setAttribute('aria-checked', String(has ? ws.length === 1 && ws[0] === k : k === S.pen.w));
   });
 }
 function inPoly(x, y, P) {
@@ -3036,6 +3158,7 @@ function startSelect(e, c) {
   try { el.setPointerCapture(id); } catch (err) {}
   function pos(ev) { var r = el.getBoundingClientRect(); return [round1((ev.clientX - r.left) / c.u), round1((ev.clientY - r.top) / c.u)]; }
   var p0 = pos(e);
+  if (imgSel()) deselect();                           /* el toque cayó fuera de la imagen elegida */
   if (SEL.c === c && selValid()) {
     var b = selBox(SEL.items);
     if (p0[0] >= b[0] - 3 && p0[0] <= b[2] + 3 && p0[1] >= b[1] - 3 && p0[1] <= b[3] + 3) { startSelMove(e, c, p0); return; }
@@ -3073,6 +3196,10 @@ function startSelect(e, c) {
     SEL.c = hits.length ? c : null;
     SEL.items = hits;
     selDraw();
+    if (!hits.length && len < 6) {                  /* un toque sin trazo debajo: ¿hay una imagen? */
+      var im = imageAt(c, p0[0], p0[1]);
+      if (im) { deselect(); select(c, im.id, 'img'); syncSel(); }
+    }
   }
   el.addEventListener('pointermove', mv);
   el.addEventListener('pointerup', end);
@@ -3111,11 +3238,26 @@ function startSelMove(e, c, p0) {
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
 }
+/* Cambia el color y/o el grosor de los trazos elegidos */
+function selStyle(o) {
+  if (!selValid()) return;
+  var c = SEL.c, n = 0;
+  histBoundary();
+  SEL.items.forEach(function (st) {
+    var pe = c.inkEls.get(st), ch = false;
+    if (o.c && st.c !== o.c) { st.c = o.c; ch = true; if (pe) pe.setAttribute('stroke', inkHex(o.c)); }
+    if (o.w && st.w !== o.w) { st.w = o.w; ch = true; if (pe) pe.setAttribute('stroke-width', String(o.w)); }
+    if (ch) n++;
+  });
+  if (n) { markDirty(); histStep(); }
+  selDraw();
+}
 function selCopy() {
   if (!selValid()) return false;
   SEL.clip = SEL.items.map(function (st) { return { c: st.c, w: st.w, p: st.p.slice() }; });
   SEL.clipFrom = SEL.c;
   SEL.pn = 0;
+  syncSel();                                          /* Pegar se activa en cuanto hay algo copiado */
   return true;
 }
 function selDelete() {
@@ -3155,7 +3297,7 @@ function selAction(k) {
   if (k === 'copy') { if (selCopy()) toast('Copiado'); }
   else if (k === 'cut') { if (selCopy()) { selDelete(); toast('Cortado'); } }
   else if (k === 'paste') selPaste();
-  else if (k === 'del') selDelete();
+  else if (k === 'del') { if (selValid()) selDelete(); else if (imgSel()) { var im = findItem(S.sel.id); if (im) removeItem(S.sel.c, im, true); } }
 }
 
 /* ---------- Goma: quita el trazo entero que toca ---------- */
@@ -3267,8 +3409,6 @@ function syncInkbar() {
   var bar = $('#inkbar');
   if (!bar) return;
   bar.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-tool') === S.pen.tool)); });
-  bar.querySelectorAll('[data-ink]').forEach(function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-ink') === S.pen.ink)); });
-  bar.querySelectorAll('[data-w]').forEach(function (b) { b.setAttribute('aria-checked', String(+b.getAttribute('data-w') === S.pen.w)); });
   bar.classList.toggle('erasing', S.pen.tool === 'erase');
   bar.classList.toggle('selecting', S.pen.tool === 'select');
   syncSel();
@@ -3276,7 +3416,7 @@ function syncInkbar() {
   if (rb) { rb.setAttribute('aria-pressed', String(RUL.on)); rb.classList.toggle('on', RUL.on); }
 }
 function pickTool(t) {
-  if (t !== 'select') selClear();
+  if (t !== 'select') { selClear(); if (imgSel()) deselect(); }
   S.pen.tool = t;
   savePen();
   syncInkbar();
@@ -3297,19 +3437,20 @@ function buildInkbar() {
   var inks = h('div', { class: 'inks dense', role: 'radiogroup', 'aria-label': 'Color del trazo' });
   INKS.forEach(function (x) {
     inks.append(h('button', { type: 'button', class: 'swatch', role: 'radio', 'data-ink': x[0], 'aria-label': 'Color ' + x[1].toLowerCase(), style: { '--c': x[2] },
-      onclick: function () { S.pen.ink = x[0]; if (S.pen.tool === 'erase') S.pen.tool = 'pen'; savePen(); syncInkbar(); } }));
+      onclick: function () { if (selValid()) { selStyle({ c: x[0] }); return; } S.pen.ink = x[0]; if (S.pen.tool === 'erase') S.pen.tool = 'pen'; savePen(); syncInkbar(); } }));
   });
   var widths = h('div', { class: 'widths', role: 'radiogroup', 'aria-label': 'Grosor' });
   PEN_WIDTHS.forEach(function (w) {
     var b = h('button', { type: 'button', class: 'wbtn', role: 'radio', 'data-w': w[0], 'aria-label': 'Trazo ' + w[1].toLowerCase(),
-      onclick: function () { S.pen.w = +w[0]; if (S.pen.tool === 'erase') S.pen.tool = 'pen'; savePen(); syncInkbar(); } },
+      onclick: function () { if (selValid()) { selStyle({ w: +w[0] }); return; } S.pen.w = +w[0]; if (S.pen.tool === 'erase') S.pen.tool = 'pen'; savePen(); syncInkbar(); } },
       h('span', { class: 'wline', style: { height: Math.max(2, +w[0] * 1.2) + 'px' } }));
     widths.append(b);
   });
   var selbtns = h('div', { class: 'selbtns' }, [['copy', 'Copiar'], ['cut', 'Cortar'], ['paste', 'Pegar'], ['del', 'Eliminar']].map(function (x) {
     return h('button', { type: 'button', class: 'btn', 'data-sel': x[0], text: x[1], onclick: function () { selAction(x[0]); } });
   }));
-  bar.append(tools, selbtns, ruler, inks, widths);
+  var cap = h('span', { class: 'selcap', text: 'Color y grosor de la selección' });
+  bar.append(tools, selbtns, ruler, cap, inks, widths);
   syncInkbar();
 }
 
@@ -3536,6 +3677,7 @@ function histRestore(st) {
     saveTimer = setTimeout(flushSave, 700);
   } finally { Hs.restoring = false; }
   syncSettings();
+  syncSel();
   updateUndoButtons();
 }
 function undo() {
@@ -5099,7 +5241,7 @@ function wire() {
   var tapStart = null;
   document.addEventListener('pointerdown', function (e) {
     if (popEl && !popEl.contains(e.target) && !(popAnchor && popAnchor.contains(e.target))) closePop();
-    if (e.pointerType === 'touch' && S.sel && e.target.closest && e.target.closest('.pg') && !e.target.closest('.tb, .im, .h, button')) {
+    if (e.pointerType === 'touch' && S.sel && e.target.closest && e.target.closest('.pg') && !e.target.closest('.tb, .im, .imc, .h, button')) {
       tapStart = { x: e.clientX, y: e.clientY, t: Date.now() };
     } else tapStart = null;
   }, true);
@@ -5108,7 +5250,15 @@ function wire() {
     tapStart = null;
   }, true);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closePop(); closeModal(); closeBubble(); return; }
+    if (e.key === 'Escape') { closePop(); closeModal(); closeBubble(); if (imgSel()) deselect(); else if (selValid()) selClear(); return; }
+    if (S.nb && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target && e.target.closest && e.target.closest('textarea, input'))) {
+      if (imgSel()) {
+        var sit = findItem(S.sel.id), sc = S.sel.c, sel = sc.els.get(S.sel.id), step = e.shiftKey ? 10 : 1;
+        var mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+        if (sit && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); removeItem(sc, sit, true); return; }
+        if (sit && mv) { e.preventDefault(); sit.x += mv[0]; sit.y += mv[1]; styleImg(sc, sel, sit); markDirty(); return; }
+      } else if (selValid() && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); selDelete(); return; }
+    }
     /* Ctrl/Cmd+Z en una caja de texto lo gestiona el propio campo; fuera de ella, la app */
     if ((e.metaKey || e.ctrlKey) && !e.altKey && S.nb && !(e.target && e.target.closest && e.target.closest('textarea, input'))) {
       var k = e.key.toLowerCase();
