@@ -20,6 +20,7 @@ Cuadernos para el iPad donde escribes a mano con el Apple Pencil y tu letra se c
 - **Índice de PDFs.** Cuando un cuaderno tiene PDFs importados aparece el botón **Índice**: lista todos, con su página de inicio y cuántas páginas tienen; tocar uno te lleva a él. El nombre se puede cambiar (véase *Índice de PDFs*).
 - **Exportar a PDF con texto real.** Lo que escribes sale como texto del PDF (se puede buscar y seleccionar), con las fuentes incrustadas. No hace falta OCR. Los dibujos salen como trazos vectoriales. Al exportar puedes **incluir o no la portada** del cuaderno como primera página (la elección se recuerda).
 - **Exportar e importar cuadernos.** Un cuaderno, una carpeta o toda la biblioteca se guardan en un archivo que otra copia de la app puede importar (véase más abajo).
+- **Juntar cuadernos.** Puedes **añadir otro cuaderno** (de tu biblioteca o de un archivo `.letrabonita`) dentro del que tienes abierto, o **fusionar** dos desde la biblioteca. Las páginas se copian con su texto, trazos, imágenes y PDFs y siguen siendo editables, a diferencia de adjuntarlas como PDF (véase *Juntar cuadernos*).
 - **Avisos de instalación y de dispositivo.** La primera vez avisa de que, sin añadir la app a la pantalla de inicio, el navegador puede borrar los cuadernos. Hay un botón *Añadir a pantalla de inicio* en la biblioteca mientras no esté instalada. Si el dispositivo no es un iPad, lo avisa.
 - **Sin conexión.** Una vez abierta desde internet, funciona sin conexión.
 
@@ -100,6 +101,12 @@ En el modo Escritura el texto ya se escribe sobre las rayas, sin ajustes. Lo que
 - **Al mover:** si sueltas la caja cerca de una raya, se acomoda a ella; si la dejas entre dos rayas, se queda donde la pongas.
 - **Al cambiar el tamaño o la letra:** el interlineado se ajusta para que cada salto de línea caiga sobre una raya (un múltiplo de la separación entre rayas) y la caja se queda sobre su raya. El deslizador de interlineado también se acerca a esos valores.
 - Solo actúa en páginas de papel rayado sin PDF de fondo. Se puede desactivar en **Aa › Encajar en las rayas**.
+
+### Juntar cuadernos
+- **Añadir otro cuaderno dentro del abierto:** **+ Añadir › Otro cuaderno (editable)…**. Elige *Al final* o *Después de la página actual* y toca un cuaderno de tu biblioteca, o usa **Desde un archivo .letrabonita…** para traer uno exportado (por ejemplo desde otro iPad). Las páginas llegan **como estaban**: la letra de las hojas de Escritura, las cajas, los trazos, las imágenes y las hojas de PDF, todo editable, y los PDFs aparecen en el **Índice**. El cuaderno original no cambia. Se puede deshacer con ↶ (y rehacer con ↷). Si el cuaderno de destino solo tiene una hoja vacía, esa hoja se sustituye.
+- **Fusionar desde la biblioteca:** en el menú ⋯ de un cuaderno, **Fusionar con otro cuaderno…**. Eliges el cuaderno de destino y las páginas del primero se añaden **al final** del segundo. Por defecto el cuaderno de origen se conserva; marca *Eliminar «…» después de fusionar* si quieres que desaparezca. Esta acción no se deshace con ↶, pero si conservas el origen puedes eliminar el resultado y volver a empezar.
+- Las imágenes y PDFs se **copian** (no se comparten): borrar o cambiar un cuaderno no afecta al otro. Un archivo con varios cuadernos (una carpeta o una copia completa) añade todos, uno detrás de otro.
+- Lo que no se trae: la portada, el nombre, el papel por defecto y la carpeta del cuaderno de origen; solo se copian sus páginas.
 
 ### Índice de PDFs
 - En cuanto un cuaderno tiene al menos un PDF importado aparece, arriba, el botón **Índice** (en pantallas pequeñas, solo el icono). Si no hay PDFs no se ve.

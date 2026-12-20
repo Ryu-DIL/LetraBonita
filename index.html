@@ -862,6 +862,11 @@ div.cover { cursor: default; }
 .mactions.stack { flex-direction: column; align-items: stretch; }
 .mactions.stack .btn { white-space: normal; padding-block: 8px; }
 .mi.pick { gap: 12px; }
+.nblist { max-height: min(42vh, 360px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.nbp { display: grid; min-width: 0; text-align: left; }
+.nbpn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.nbpm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); font-weight: 400; }
+.mi.pick.cur { background: var(--hover); box-shadow: inset 0 0 0 2px var(--accent); }
 .mi.cur { font-weight: 700; }
 .sw { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid transparent; border-radius: 7px; }
 .sw.plus { border-color: var(--line); color: var(--muted); font-weight: 700; }
@@ -1631,6 +1636,7 @@ function notebookMenu(nb) {
     mi('Exportar a PDF', function () { exportFlow(nb.id); }),
     mi('Exportar cuaderno (.letrabonita)', function () { exportNotebookFile(nb.id); }),
     mi('Duplicar', function () { duplicateNotebook(nb); }),
+    mi('Fusionar con otro cuaderno…', function () { mergeModal(nb); }),
     mi('Eliminar…', function () { confirmDelete(nb); }, 'danger'));
 }
 function folderMenu(f) {
@@ -1861,6 +1867,188 @@ async function duplicateNotebook(nb) {
   await loadLibrary();
   renderLibrary();
   toast('Cuaderno duplicado');
+}
+
+/* ===== Juntar cuadernos: copiar las páginas de uno dentro de otro (siguen siendo editables) ===== */
+/* Copia los archivos (imágenes, PDFs) de las páginas copiadas, para que borrar un cuaderno no estropee al otro.
+   own = true: los archivos ya son nuevos (vienen de un .letrabonita recién leído) y se usan tal cual. */
+function blobMapper(own) {
+  var map = {}, created = [];
+  return {
+    map: map, created: created,
+    dup: async function (id) {
+      if (!id) return id;
+      if (map[id]) return map[id];
+      if (own) { map[id] = id; return id; }
+      var rec = await DB.get('blob', id);
+      if (!rec) { map[id] = id; return id; }
+      var nid = await putBlob(rec.data.slice(0), rec.type);
+      map[id] = nid; created.push(nid);
+      return nid;
+    }
+  };
+}
+async function clonePagesFrom(src, mapper) {
+  var pages = clone(src.pages || []);
+  for (var i = 0; i < pages.length; i++) {
+    var p = pages[i];
+    p.id = uid();
+    if (p.bg && p.bg.blob) p.bg.blob = await mapper.dup(p.bg.blob);
+    var items = p.items || (p.items = []);
+    for (var j = 0; j < items.length; j++) {
+      items[j].id = uid();
+      if (items[j].t === 'img') items[j].blob = await mapper.dup(items[j].blob);
+    }
+  }
+  var docs = [];
+  (src.docs || []).forEach(function (d) { if (d && mapper.map[d.blob]) docs.push({ blob: mapper.map[d.blob], name: d.name, file: d.file }); });
+  return { pages: pages, docs: docs };
+}
+function blankPageData(p) {
+  return !p.bg && !(p.items || []).length && !(p.ink || []).length && !(p.flow && p.flow.text && p.flow.text.trim());
+}
+function addDocs(list, docs) {
+  docs.forEach(function (d) { if (!list.some(function (x) { return x.blob === d.blob; })) list.push(d); });
+}
+function nbWhere(nb) { return nb.folder && folderById(nb.folder) ? folderPathNames(nb.folder).join(' › ') : 'Biblioteca'; }
+function nbPickRow(nb, onclick) {
+  return h('button', { type: 'button', class: 'mi pick', 'data-nb': nb.id, onclick: onclick },
+    h('span', { class: 'sw', style: { background: nb.cover.color, borderColor: 'transparent' } }),
+    h('span', { class: 'grow nbp' }, h('span', { class: 'nbpn', text: nb.name || 'Sin título' }),
+      h('span', { class: 'nbpm', text: plural(nb.pages.length, 'página', 'páginas') + ' · ' + nbWhere(nb) })));
+}
+
+/* Fusionar (desde la biblioteca): las páginas de src se añaden al final de dest. removeSrc: después se elimina src. */
+async function mergeNotebooks(srcId, destId, removeSrc) {
+  var src = await DB.get('nb', srcId), dest = await DB.get('nb', destId);
+  if (!src || !dest || src.id === dest.id) { toast('No se encontró uno de los cuadernos'); return; }
+  showBusy('Fusionando los cuadernos…');
+  var mapper = blobMapper(false);
+  try {
+    var r = await clonePagesFrom(src, mapper);
+    var lone = dest.pages.length === 1 && blankPageData(dest.pages[0]);
+    dest.pages = (lone ? [] : dest.pages).concat(r.pages);
+    dest.docs = dest.docs || [];
+    addDocs(dest.docs, r.docs);
+    dest.updated = Date.now();
+    await DB.put('nb', dest);
+  } catch (e) {
+    for (var i = 0; i < mapper.created.length; i++) { try { await DB.del('blob', mapper.created[i]); } catch (e2) {} }
+    closeModal();
+    toast('No se pudo fusionar: ' + (e && e.message ? e.message : 'error desconocido'));
+    if (window.console) console.error(e);
+    return;
+  }
+  if (removeSrc) { try { await purgeNotebook(src); } catch (e3) { if (window.console) console.error(e3); } }
+  closeModal();
+  await loadLibrary();
+  renderLibrary();
+  var n = dest.pages.length;
+  toast((removeSrc ? '«' + (src.name || 'Sin título') + '» se ha fusionado con' : 'Páginas de «' + (src.name || 'Sin título') + '» añadidas a') + ' «' + (dest.name || 'Sin título') + '», que ahora tiene ' + plural(n, 'página', 'páginas'),
+    { label: 'Abrir', run: function () { location.hash = '#nb-' + dest.id; } });
+}
+function mergeModal(src) {
+  var others = S.nbs.filter(function (n) { return n.id !== src.id; });
+  openModal(function (box, close) {
+    var chosen = null;
+    var go = h('button', { type: 'button', class: 'btn solid', id: 'mgGo', disabled: true }, 'Fusionar');
+    var del = h('input', { type: 'checkbox', id: 'mgDel' });
+    var rows = others.map(function (n) {
+      var b = nbPickRow(n, function () {
+        chosen = n;
+        rows.forEach(function (x) { x.classList.toggle('cur', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+        go.disabled = false;
+        go.textContent = 'Fusionar en «' + (n.name || 'Sin título') + '»';
+      });
+      b.setAttribute('aria-pressed', 'false');
+      return b;
+    });
+    go.addEventListener('click', function () { if (chosen) mergeNotebooks(src.id, chosen.id, del.checked); });
+    box.append(
+      h('h2', { class: 'mtitle', text: 'Fusionar «' + (src.name || 'Sin título') + '» con…' }),
+      h('p', { class: 'mtext', text: (src.pages.length === 1 ? 'La página de este cuaderno se añade' : 'Las ' + src.pages.length + ' páginas de este cuaderno se añaden') + ' al final del que elijas, con su texto, trazos, imágenes y PDFs. Todo sigue siendo editable.' }),
+      others.length ? h('div', { class: 'menu nblist' }, rows) : h('p', { class: 'mtext small', text: 'No tienes otros cuadernos con los que fusionarlo.' }),
+      h('label', { class: 'check' }, del, h('span', { text: 'Eliminar «' + (src.name || 'Sin título') + '» después de fusionar' })),
+      h('div', { class: 'mactions' }, h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar'), go));
+  });
+}
+
+/* Insertar (dentro de un cuaderno abierto): copia las páginas de otros cuadernos, tal cual y editables */
+async function insertNotebooksLive(srcs, own, where) {
+  var mapper = blobMapper(own), pages = [], docs = [];
+  for (var i = 0; i < srcs.length; i++) {
+    var r = await clonePagesFrom(srcs[i], mapper);
+    pages = pages.concat(r.pages); docs = docs.concat(r.docs);
+  }
+  if (!pages.length) return { first: 0, count: 0 };
+  var cur = curPage();
+  var idx = where === 'after' && cur ? S.ctrls.indexOf(cur) + 1 : S.ctrls.length;
+  var lone = idx === S.ctrls.length && S.ctrls.length === 1 && blankPageData(S.ctrls[0].data);
+  if (lone) { S.nb.pages = []; S.ctrls.forEach(function (cc) { cc.el.remove(); }); S.ctrls = []; idx = 0; }
+  deselect();
+  histBoundary();
+  pages.forEach(function (p, k) {
+    S.nb.pages.splice(idx + k, 0, p);
+    var c = buildPage(p);
+    S.ctrls.splice(idx + k, 0, c);
+    pagesEl.insertBefore(c.el, pagesEl.children[idx + k] || null);
+  });
+  addDocs(S.nb.docs || (S.nb.docs = []), docs);
+  layoutPages();
+  markDirty();
+  histStep();
+  updateIndexButton();
+  if (S.ctrls[idx]) { jumpToPage(S.ctrls[idx]); updatePageIndicator(); }
+  return { first: idx, count: pages.length };
+}
+async function insertNotebooks(srcs, own, where, added) {
+  var names = srcs.map(function (s) { return s.name || 'Sin título'; });
+  showBusy('Añadiendo las páginas…');
+  try {
+    var r = await insertNotebooksLive(srcs, own, where);
+    if (own && added) added.forEach(function (id) { if (S.addedBlobs.indexOf(id) < 0) S.addedBlobs.push(id); });
+    closeModal();
+    toast(r.count ? plural(r.count, 'página añadida', 'páginas añadidas') + ' de «' + names.join('», «') + '». Se puede deshacer con ↶.' : 'Ese cuaderno no tiene páginas');
+  } catch (e) {
+    closeModal();
+    if (own && added) added.forEach(function (id) { DB.del('blob', id); });
+    toast('No se pudo añadir: ' + (e && e.message ? e.message : 'error desconocido'));
+    if (window.console) console.error(e);
+  }
+}
+function insertNotebookModal() {
+  if (!S.nb) return;
+  var others = S.nbs.filter(function (n) { return n.id !== S.nb.id; });
+  openModal(function (box, close) {
+    var where = 'end';
+    var pos = radioGroup('seg', [['end', 'Al final'], ['after', 'Después de la página actual']], where, function (v) { where = v; });
+    pos.querySelectorAll('[role="radio"]').forEach(function (b) { b.classList.add('btn'); });
+    var rows = others.map(function (n) {
+      return nbPickRow(n, async function () {
+        var rec = await DB.get('nb', n.id);
+        if (!rec) { toast('No se encontró ese cuaderno'); return; }
+        await insertNotebooks([rec], false, where);
+      });
+    });
+    var fromFile = h('button', { type: 'button', class: 'btn', id: 'insFile', onclick: async function () {
+      var f = await pickFile('');
+      if (!f) return;
+      showBusy('Leyendo el archivo…');
+      var res;
+      try { res = await readNotebooksFromFile(f, setBusy); }
+      catch (e) { closeModal(); toast(e && e.message ? e.message : 'No se pudo leer el archivo'); return; }
+      if (res.missing) toast('Faltaban ' + plural(res.missing, 'imagen o PDF', 'imágenes o PDFs') + ' dentro del archivo; esas partes se han omitido.');
+      await insertNotebooks(res.nbs, true, where, res.added);
+    } }, 'Desde un archivo .letrabonita…');
+    box.append(
+      h('h2', { class: 'mtitle', text: 'Añadir otro cuaderno aquí' }),
+      h('p', { class: 'mtext', text: 'Sus páginas se copian en este cuaderno con todo lo que llevan (texto, trazos, imágenes y PDFs) y puedes seguir editándolas, borrando y escribiendo. El cuaderno original no cambia.' }),
+      h('div', { class: 'field' }, h('span', { class: 'label', text: 'Dónde' }), pos),
+      h('div', { class: 'field' }, h('span', { class: 'label', text: 'Un cuaderno de tu biblioteca' }),
+        others.length ? h('div', { class: 'menu nblist' }, rows) : h('p', { class: 'mtext small', text: 'No tienes otros cuadernos en la biblioteca.' })),
+      h('div', { class: 'field' }, h('span', { class: 'label', text: 'O un archivo' }), h('div', { class: 'row-actions' }, fromFile)),
+      h('div', { class: 'mactions' }, h('span', { class: 'grow' }), h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar')));
+  });
 }
 
 /* Ventana para crear o editar un cuaderno */
@@ -2853,6 +3041,7 @@ function addMenu() {
     mi('Caja de texto aquí', textBoxHere),
     mi('Imagen (PNG, JPG)…', async function () { var f = await pickFile('image/*'); if (f) importImage(f); }),
     mi('PDF para escribir encima…', async function () { var fs = await pickFile('application/pdf,.pdf', true); if (fs && fs.length) importPdfFiles(fs); }),
+    mi('Otro cuaderno (editable)…', insertNotebookModal),
     mi('Página nueva', function () { addPage(); }));
 }
 function moreMenu() {
@@ -5022,7 +5211,8 @@ function cleanNotebook(raw, map, report) {
   return nb;
 }
 
-async function importArchive(file, intoFolder, progress) {
+/* Abre un .letrabonita o .zip y comprueba que es de Letra Bonita */
+async function openArchive(file) {
   var notOurs = 'Este archivo no es una copia de Letra Bonita.';
   var z;
   try { z = zipOpen(await file.arrayBuffer()); } catch (e) { throw new Error(notOurs); }
@@ -5037,6 +5227,11 @@ async function importArchive(file, intoFolder, progress) {
   if ((+man.format || 0) > ARCHIVE_FORMAT) throw new Error('Este archivo viene de una versión más nueva de Letra Bonita. Actualiza la app e inténtalo otra vez.');
   if (man.notebooks.length > 3000) throw new Error('El archivo tiene demasiados cuadernos.');
   var meta = man.files && typeof man.files === 'object' ? man.files : {};
+  return { z: z, prefix: prefix, man: man, meta: meta };
+}
+
+async function importArchive(file, intoFolder, progress) {
+  var ar = await openArchive(file), z = ar.z, prefix = ar.prefix, man = ar.man, meta = ar.meta;
   var report = { notebooks: 0, folders: 0, renamed: 0, missing: 0 };
   var now = Date.now(), folderMap = {}, newParents = {};
 
@@ -5081,6 +5276,27 @@ async function importArchive(file, intoFolder, progress) {
     }
   }
   return report;
+}
+
+/* Lee los cuadernos de un archivo SIN añadirlos a la biblioteca: guarda sus imágenes y PDFs y devuelve los registros
+   (para insertarlos en otro cuaderno). «added» son los archivos guardados, por si hay que descartarlos. */
+async function readNotebooksFromFile(file, progress) {
+  var ar = await openArchive(file), out = [], report = { missing: 0 }, added = [];
+  try {
+    for (var i = 0; i < ar.man.notebooks.length; i++) {
+      var raw = ar.man.notebooks[i];
+      if (!raw || typeof raw !== 'object') continue;
+      if (progress) progress('Leyendo el archivo… ' + (i + 1) + ' de ' + ar.man.notebooks.length);
+      await tick();
+      var map = {}, oldIds = rawBlobIds(raw);
+      for (var b = 0; b < oldIds.length; b++) await importBlob(ar.z, ar.prefix, ar.meta, oldIds[b], map, added);
+      out.push(cleanNotebook(raw, map, report));
+    }
+  } catch (err) {
+    for (var d = 0; d < added.length; d++) { try { await DB.del('blob', added[d]); } catch (e2) {} }
+    throw err;
+  }
+  return { nbs: out, added: added, missing: report.missing };
 }
 
 async function importFlow() {
